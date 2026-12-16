@@ -44,6 +44,7 @@ const it = {
   'upd.err.pip_failed': 'Installazione non riuscita sul PC. Riprova o usa il nuovo installer.',
   'upd.err.busy': 'C\'è già un aggiornamento in corso.', 'upd.err.no_update': 'Nessun aggiornamento disponibile.',
   'upd.err.generic': 'Aggiornamento non riuscito. Controlla la connessione del PC e riprova.',
+  'fs.hint': 'Per lo schermo intero senza la barra di Safari: tocca Condividi → Aggiungi alla schermata Home e apri Lumen da lì.',
   'sas.unsupported': 'Ctrl+Alt+Canc richiede il servizio Lumen Remote installato sul PC. Con l\'avvio normale non è disponibile.',
 
   'menu.title': 'Menu', 'menu.files': 'File', 'menu.chat': 'Chat', 'menu.power': 'Alimentazione', 'menu.fullscreen': 'Schermo intero',
@@ -140,6 +141,7 @@ const en = {
   'upd.err.pip_failed': 'Installation failed on the PC. Try again or use the new installer.',
   'upd.err.busy': 'An update is already running.', 'upd.err.no_update': 'No update available.',
   'upd.err.generic': 'Update failed. Check the PC connection and try again.',
+  'fs.hint': 'For full screen without the Safari bar: tap Share → Add to Home Screen and open Lumen from there.',
   'sas.unsupported': 'Ctrl+Alt+Del needs the Lumen Remote service installed on the PC. It is not available in a normal launch.',
 
   'menu.title': 'Menu', 'menu.files': 'Files', 'menu.chat': 'Chat', 'menu.power': 'Power', 'menu.fullscreen': 'Full screen',

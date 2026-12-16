@@ -644,6 +644,18 @@ function init() {
     canCapture: () => !$session.hidden && !anySheetOpen() && $('#overlay').hidden,
   });
 
+  /* iPhone in orizzontale dentro Safari: la barra del browser non si puo' nascondere da una pagina (su iPhone
+     lo schermo intero vale solo per i video). Dalla schermata Home l'app si apre a tutto schermo: lo diciamo. */
+  const fsHint = () => {
+    const ios = /iPhone|iPod/.test(navigator.userAgent), standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    if (!ios || standalone || $session.hidden || !matchMedia('(orientation: landscape)').matches) return;
+    const n = +(localStorage.getItem('lumen.fsHint') || 0);
+    if (n >= 3 || sessionStorage.getItem('lumen.fsHint')) return;
+    localStorage.setItem('lumen.fsHint', String(n + 1)); sessionStorage.setItem('lumen.fsHint', '1');
+    toast(t('fs.hint'), { duration: 9000 });
+  };
+  matchMedia('(orientation: landscape)').addEventListener('change', () => setTimeout(fsHint, 400));
+
   /* tastiera automatica: il campo nascosto prende il focus al tocco (gesto valido per iOS) */
   let tapDown = null;
   $('#stage').addEventListener('pointerdown', (e) => { tapDown = { x: e.clientX, y: e.clientY, t: Date.now() }; });
