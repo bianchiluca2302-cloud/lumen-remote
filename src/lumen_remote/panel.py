@@ -58,6 +58,9 @@ class PanelApp:
         self._lock = threading.Lock()
         self.httpd: ThreadingHTTPServer | None = None
         self.port = 0
+        self.gen = 0                      # sale quando la pagina deve ricaricarsi (servizio riavviato)
+        self.on_stale = None              # chiamata se il servizio e' piu' nuovo di questo programma
+        self._stale_n = 0
 
     # ---------------------------------------------------------------- server
 
@@ -121,6 +124,17 @@ class PanelApp:
         self.port = self.httpd.server_address[1]
         threading.Thread(target=self.httpd.serve_forever, daemon=True, name="lumen-panel-http").start()
         threading.Thread(target=self._slow, daemon=True, name="lumen-panel-slow").start()
+        try:
+            _url_file().write_text(self.url, encoding="utf-8")
+        except OSError:
+            pass
+
+    def bump(self, delay: float = 5.0) -> None:
+        """Dopo un riavvio del servizio la finestra del pannello si ricarica da sola (vista aggiornata)."""
+        def work():
+            time.sleep(delay)
+            self.gen += 1
+        threading.Thread(target=work, daemon=True).start()
 
     @property
     def url(self) -> str:
@@ -150,6 +164,11 @@ class PanelApp:
             d = control.call()
             with self._lock:
                 self.settings, self.settings_err = d, ""
+            cur = ((d or {}).get("update") or {}).get("current")
+            self._stale_n = self._stale_n + 1 if (cur and cur != __version__) else 0
+            if self._stale_n >= 2 and self.on_stale:
+                cb, self.on_stale = self.on_stale, None
+                cb()
         except Exception as exc:
             with self._lock:
                 self.settings_err = str(exc)
@@ -181,7 +200,7 @@ class PanelApp:
             settings, err = self.settings, self.settings_err
         return {"version": __version__, "port": port, "address": address, "tsIp": ip, "tsOk": ip is not None,
                 "service": s is not None, "active": active, "sessions": rows, "settings": settings,
-                "settingsError": err, "update": (settings or {}).get("update"), "qr": qr}
+                "settingsError": err, "update": (settings or {}).get("update"), "qr": qr, "gen": self.gen}
 
     def icon_png(self) -> bytes:
         import io
@@ -199,10 +218,14 @@ class PanelApp:
                 payload = {k: v for k, v in b.items() if k in ("action", "ip", "port", "maxClients", "allowPower", "filesRoot")}
                 r = control.call(payload)
                 self._settings_t = 0.0
+                if a == "restart":
+                    self.bump()
                 return {"ok": True, **r}
             if a in ("update_check", "update_install"):
                 r = control.call({"action": a}, timeout=420 if a == "update_install" else 40)
                 self._settings_t = 0.0
+                if a == "update_install" and r.get("ok"):
+                    self.bump(8.0)
                 return {"ok": bool(r.get("ok")), **r}
             if a == "copy_address":
                 st = self.state()
@@ -430,6 +453,30 @@ def _show(h: int) -> None:
     _user32.SetForegroundWindow(h)
 
 
+def _url_file() -> Path:
+    d = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "LumenRemote"
+    d.mkdir(parents=True, exist_ok=True)
+    return d / "panel-url.txt"
+
+
+def _window_alive() -> bool:
+    """La finestra aperta e' collegata a un pannello che risponde? Dopo il riavvio del programma resta orfana."""
+    try:
+        import urllib.request
+        url = _url_file().read_text(encoding="utf-8").strip()
+        with urllib.request.urlopen(url + "api/state", timeout=2) as r:  # noqa: S310 (127.0.0.1)
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def _close_and_wait(secs: float = 3.0) -> None:
+    close_window()
+    end = time.time() + secs
+    while _windows() and time.time() < end:
+        time.sleep(0.1)
+
+
 def _launch(url: str) -> bool:
     exe = _browser()
     if not exe:
@@ -500,9 +547,18 @@ class PanelHost:
     """Per l'icona nella barra: avvia il server del pannello e mostra/nasconde la finestra."""
 
     def __init__(self) -> None:
+        orphans = _windows()              # finestre rimaste da un tray precedente: il loro server non c'e' piu'
         self.app = PanelApp()
         self.app.start()
         threading.Thread(target=_watch, daemon=True, name="lumen-panel-watch").start()
+        if orphans:
+            visible = any(_user32.IsWindowVisible(h) and not _user32.IsIconic(h) for h in orphans)
+
+            def reopen():
+                _close_and_wait()
+                if visible:
+                    _launch(self.app.url)
+            threading.Thread(target=reopen, daemon=True, name="lumen-panel-reopen").start()
 
     def toggle(self) -> None:
         threading.Thread(target=toggle, args=(self.app,), daemon=True).start()
@@ -514,8 +570,10 @@ def run() -> int:
         print("Il pannello e' disponibile solo su Windows.")
         return 1
     if _windows():
-        _show(_windows()[0])
-        return 0
+        if _window_alive():
+            _show(_windows()[0])
+            return 0
+        _close_and_wait()
     app = PanelApp()
     app.start()
     if not _launch(app.url):

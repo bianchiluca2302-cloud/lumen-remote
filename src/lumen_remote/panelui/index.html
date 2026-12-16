@@ -288,8 +288,13 @@ function go(p) {
   if (p === 'phone') art.wake();
 }
 
+let gen0 = null, fails = 0;
 async function poll() {
-  try { S = await (await fetch(BASE + 'api/state')).json(); render(); } catch (e) { /* finestra in chiusura */ }
+  try {
+    S = await (await fetch(BASE + 'api/state')).json(); fails = 0;
+    if (gen0 === null) gen0 = S.gen; else if (S.gen !== gen0) { location.reload(); return; }  // servizio riavviato: vista nuova
+    render();
+  } catch (e) { if (++fails >= 4) { try { window.close(); } catch (e2) { /* finestra orfana */ } } }
   setTimeout(poll, 1500);
 }
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 import ctypes
 import logging
 import math
+import os
 import subprocess
 import sys
 import threading
@@ -202,6 +203,7 @@ def run() -> int:
 
     def restart_service(icon_, item):
         control_call({"action": "restart"}, "Riavvio del servizio in corso...")
+        host.app.bump()
 
     def quit_(icon, item):
         from .panel import close_window
@@ -276,7 +278,23 @@ def run() -> int:
                     icon.notify("Collegamento terminato.", "Lumen Remote")
                 last = c
 
+    relaunch = []
+
+    def stale() -> None:
+        # il servizio e' stato aggiornato: anche questo programma riparte, cosi' usa il codice nuovo
+        if os.environ.get("LUMEN_TRAY_RELAUNCHED"):
+            return
+        relaunch.append(True)
+        stop.set()
+        icon.stop()
+
+    host.app.on_stale = stale
     icon.run(setup=lambda i: (setattr(i, "visible", True), threading.Thread(target=watcher, daemon=True).start()))
+    if relaunch:
+        code = ("import time,subprocess,sys;time.sleep(2);"
+                "subprocess.Popen([sys.executable,'-m','lumen_remote','tray'])")
+        subprocess.Popen([sys.executable, "-c", code], env={**os.environ, "LUMEN_TRAY_RELAUNCHED": "1"},
+                         creationflags=0x08000000)
     return 0
 
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+
+- PC panel: after the tray program restarts, a leftover panel window (its buttons dead) is replaced by a fresh one instead of being shown again
+- PC panel: restarting the service (from the panel or the tray menu) or installing an update reloads the panel view; the tray program also restarts itself if the service was updated to a newer version
+
 ## 0.1.3
 
 - Update check: if Windows' certificate store cannot verify GitHub ("CERTIFICATE_VERIFY_FAILED"), the check retries with the bundled certifi certificates instead of failing
