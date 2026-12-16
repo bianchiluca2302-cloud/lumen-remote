@@ -273,6 +273,7 @@ class _Rect(ctypes.Structure):
 
 
 _clip_state: dict[int, tuple] = {}
+_restore: dict[int, tuple] = {}     # finestre 'ingrandite' da noi: posizione e misura da ripristinare
 
 
 def _clip_titlebar(hwnd: int) -> None:
@@ -310,7 +311,7 @@ def _clip_titlebar(hwnd: int) -> None:
             dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(v), ctypes.sizeof(v))
     except Exception:
         pass
-    maxed = bool(_user32.IsZoomed(hwnd))
+    maxed = hwnd in _restore
     r = 0 if maxed else 18                   # angoli stondati come le schede del pannello
     rgn = ctypes.windll.gdi32.CreateRoundRectRgn(key[0], key[1], key[2] + 1, key[3] + 1, r, r)
     _user32.SetWindowRgn(hwnd, rgn, True)
@@ -329,7 +330,7 @@ def _drag_loop(hwnd: int) -> None:
         return
     _dragging.set()
     try:
-        if _user32.IsZoomed(hwnd):
+        if hwnd in _restore:
             return
         r = _Rect()
         _user32.GetWindowRect(hwnd, ctypes.byref(r))
@@ -346,6 +347,42 @@ def _drag_loop(hwnd: int) -> None:
         _dragging.clear()
 
 
+def _work_area(h: int | None = None) -> _Rect:
+    """Area di lavoro (schermo senza barra delle applicazioni) del monitor della finestra, o del principale."""
+    wa = _Rect()
+    if h:
+        class _MI(ctypes.Structure):
+            _fields_ = [("cb", ctypes.c_ulong), ("mon", _Rect), ("work", _Rect), ("flags", ctypes.c_ulong)]
+        mi = _MI()
+        mi.cb = ctypes.sizeof(_MI)
+        mon = _user32.MonitorFromWindow(h, 2)  # MONITOR_DEFAULTTONEAREST
+        if mon and _user32.GetMonitorInfoW(mon, ctypes.byref(mi)):
+            return mi.work
+    _user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(wa), 0)  # SPI_GETWORKAREA
+    return wa
+
+
+def _toggle_max(h: int) -> None:
+    """Ingrandisce la *pagina* (non la finestra di Chrome, che ha sopra la barra ritagliata): se si usasse il
+    massimizza di Windows resterebbe una fascia vuota in alto. Si porta la finestra a coprire l'area di lavoro
+    compensando i margini invisibili, e si ripristina la posizione di prima al secondo clic."""
+    if h in _restore:
+        x, y, w, hh = _restore.pop(h)
+        _user32.SetWindowPos(h, None, x, y, w, hh, 0x0004 | 0x0010)
+    else:
+        r = _Rect()
+        _user32.GetWindowRect(h, ctypes.byref(r))
+        w, hh = r.r - r.l, r.b - r.t
+        cl, ct, cr, cb = _clip_state.get(h, (0, 0, w, hh))
+        wa = _work_area(h)
+        _restore[h] = (r.l, r.t, w, hh)
+        _user32.SetWindowPos(h, None, wa.l - cl, wa.t - ct, (wa.r - wa.l) + cl + (w - cr), (wa.b - wa.t) + ct + (hh - cb),
+                             0x0004 | 0x0010)
+    for _ in range(3):  # la regione si adatta alla nuova misura appena Chrome ha ridisegnato
+        time.sleep(0.12)
+        _clip_titlebar(h)
+
+
 def window_action(op: str) -> dict:
     """Pulsanti della barra del titolo disegnata nella pagina."""
     wins = _windows()
@@ -357,10 +394,10 @@ def window_action(op: str) -> dict:
     elif op == "min":
         _user32.ShowWindow(h, 0)
     elif op == "max":
-        _user32.ShowWindow(h, 9 if _user32.IsZoomed(h) else 3)
+        _toggle_max(h)
     elif op == "close":
         _user32.PostMessageW(h, 0x10, 0, 0)
-    return {"maximized": bool(_user32.IsZoomed(h))}
+    return {"maximized": h in _restore}
 
 
 def hide_window() -> None:
@@ -384,11 +421,38 @@ def _launch(url: str) -> bool:
         return False
     profile = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "LumenRemote" / "panel-profile"
     profile.mkdir(parents=True, exist_ok=True)
-    subprocess.Popen([exe, f"--app={url}", f"--user-data-dir={profile}", "--no-first-run",
-                      "--no-default-browser-check", "--window-size=1180,800", "--disable-extensions",
-                      "--disable-features=Translate,TranslateUI",
-                      "--disable-direct-composition"], creationflags=0x08000000)
+    proc = subprocess.Popen([exe, f"--app={url}", f"--user-data-dir={profile}", "--no-first-run",
+                             "--no-default-browser-check", "--window-size=1180,800", "--disable-extensions",
+                             "--disable-features=Translate,TranslateUI", "--disable-direct-composition"],
+                            creationflags=0x08000000)
+    threading.Thread(target=_reveal, args=(proc.pid,), daemon=True, name="lumen-panel-reveal").start()
     return True
+
+
+def _reveal(pid: int) -> None:
+    """Chrome crea la finestra nascosta (con la pagina gia' dentro) e la mostra circa un quarto di secondo dopo.
+    In quel momento le si toglie la barra del titolo, cosi' non compare nemmeno per un istante."""
+    proto = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    tops: list[int] = []
+
+    def cb(h, _):
+        p = ctypes.c_ulong()
+        _user32.GetWindowThreadProcessId(h, ctypes.byref(p))
+        cls = ctypes.create_unicode_buffer(64)
+        _user32.GetClassNameW(h, cls, 64)
+        if p.value == pid and cls.value.startswith("Chrome_WidgetWin"):
+            tops.append(h)
+        return True
+    end = time.time() + 6
+    while time.time() < end:
+        try:
+            tops.clear()
+            _user32.EnumWindows(proto(cb), 0)
+            for h in tops:
+                _clip_titlebar(h)
+        except Exception:
+            pass
+        time.sleep(0.003)
 
 
 def toggle(app: PanelApp) -> None:

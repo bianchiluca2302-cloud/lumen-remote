@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- PC panel: maximize now makes the page fill the work area (no empty strip on top) and restores to the previous place; the Chrome title bar is clipped while the window is still hidden, so it no longer flashes when the panel opens
+- Release workflow also publishes the `.whl.sha256` file that the in-app "Update" button needs
+
 ## 0.1.0 - unreleased
 
 First public version.

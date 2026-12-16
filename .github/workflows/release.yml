@@ -19,6 +19,13 @@ jobs:
       - run: python -m pip install -e ".[build,audio]"
       - run: python -m build
       - run: pyinstaller packaging/lumen.spec --noconfirm
+      - name: Firma SHA-256 della wheel (la richiede il pulsante Aggiorna dell'app)
+        shell: pwsh
+        run: |
+          Get-ChildItem dist/*.whl | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            Set-Content -Path ($_.FullName + ".sha256") -Value "$h  $($_.Name)" -Encoding ascii
+          }
       - name: Pacchetto zip con gli exe
         shell: pwsh
         run: |
@@ -29,6 +36,7 @@ jobs:
           files: |
             dist/lumen-remote-windows.zip
             dist/*.whl
+            dist/*.whl.sha256
             dist/*.tar.gz
       - uses: actions/upload-artifact@v4
         with:
