@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Lumen Remote</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0b12">
+<meta name="color-scheme" content="dark light">
+<meta name="description" content="Lumen Remote">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lumen">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+<div id="boot" class="boot" aria-hidden="true"><div class="boot-mark"></div></div>
+
+<!-- ============ LOGIN ============ -->
+<main id="login" class="screen" hidden>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <button id="login-lang" class="icon-btn glass-btn login-lang" type="button" data-i18n-aria="aria.language"><span id="login-lang-label">EN</span></button>
+  <form id="login-form" class="login-card glass" autocomplete="on" method="post" action="/api/login">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f96ff"/><stop offset="1" stop-color="#b57bff"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="18" fill="url(#lg)"/><g transform="translate(32 32) scale(.875) translate(-32 -32)"><circle cx="32" cy="32" r="17.3" fill="none" stroke="#fff" stroke-width="4.4"/><path d="M53.1 32.0L57.6 32.0" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".75"/><path d="M46.9 46.9L50.1 50.1" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".75"/><path d="M32.0 53.1L32.0 57.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".75"/><path d="M17.1 46.9L13.9 50.1" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".75"/><path d="M10.9 32.0L6.4 32.0" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".75"/><path d="M17.1 17.1L13.9 13.9" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".75"/><path d="M32.0 10.9L32.0 6.4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".75"/><path d="M46.9 17.1L50.1 13.9" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".75"/><circle cx="32" cy="32" r="5.8" fill="#fff"/></g></svg>
+      </div>
+      <h1>Lumen Remote</h1>
+      <p data-i18n="login.sub"></p>
+    </div>
+    <!-- campo utente "vero" (non display:none): serve al portachiavi di iPhone/Android per salvare la password -->
+    <input id="pw-user" class="vh" type="text" name="username" value="Lumen Remote" autocomplete="username" tabindex="-1" aria-hidden="true">
+    <label class="field" for="pw">
+      <svg data-i="lock"></svg>
+      <input id="pw" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" data-i18n-ph="login.password" required>
+      <button id="pw-toggle" class="icon-btn plain" type="button" data-i18n-aria="aria.showpw"><svg data-i="eye"></svg></button>
+    </label>
+    <p id="login-msg" class="msg" role="alert" aria-live="assertive"></p>
+    <button id="login-btn" class="btn primary block" type="submit"><span id="login-btn-label" data-i18n="login.submit"></span></button>
+    <p class="foot" data-i18n="login.foot"></p>
+  </form>
+</main>
+
+<!-- ============ SESSION ============ -->
+<main id="session" class="screen" hidden>
+  <div id="stage">
+    <div id="world">
+      <canvas id="screen"></canvas>
+      <div id="cursor" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 2.5l15.5 8.2-6.4 1.8-2.2 6.6z" fill="#fff" stroke="#10121f" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+    </div>
+  </div>
+
+  <div id="overlay" class="overlay" hidden>
+    <div class="overlay-card glass">
+      <div id="overlay-spin" class="spinner" aria-hidden="true"></div>
+      <svg id="overlay-icon" data-i="plug" hidden></svg>
+      <h2 id="overlay-title"></h2>
+      <p id="overlay-text"></p>
+      <button id="overlay-btn" class="btn primary" type="button" hidden></button>
+    </div>
+  </div>
+
+  <div id="banner" class="banner glass" hidden role="status"><div class="spinner sm" aria-hidden="true"></div><span id="banner-text"></span></div>
+
+  <header id="toolbar" class="toolbar glass">
+    <button id="chip" class="status-chip" type="button" aria-expanded="false" aria-controls="chip-panel" data-i18n-aria="aria.status">
+      <span class="dot" id="chip-dot"></span><span id="chip-text">--</span>
+    </button>
+    <span class="grow"></span>
+    <button id="btn-pan" class="icon-btn" type="button" data-i18n-aria="aria.pan" aria-pressed="false" hidden><svg data-i="move"></svg></button>
+    <button id="btn-fit" class="icon-btn" type="button" data-i18n-aria="aria.fit" hidden><svg data-i="fit"></svg></button>
+    <button id="btn-mode" class="icon-btn" type="button" data-i18n-aria="aria.mode"><svg id="mode-icon" data-i="touchpad"></svg></button>
+    <button id="btn-kbd" class="icon-btn" type="button" data-i18n-aria="aria.keyboard" aria-pressed="false"><svg data-i="keyboard"></svg></button>
+    <button id="btn-menu" class="icon-btn" type="button" data-i18n-aria="aria.menu"><svg data-i="menu"></svg><i id="menu-badge" class="badge" hidden></i></button>
+  </header>
+  <div id="chip-panel" class="chip-panel glass" hidden>
+    <dl>
+      <dt data-i18n="stat.state"></dt><dd id="st-state">-</dd>
+      <dt data-i18n="stat.latency"></dt><dd id="st-lat">-</dd>
+      <dt data-i18n="stat.fps"></dt><dd id="st-fps">-</dd>
+      <dt data-i18n="stat.res"></dt><dd id="st-res">-</dd>
+      <dt data-i18n="stat.host"></dt><dd id="st-host">-</dd>
+    </dl>
+  </div>
+  <button id="handle" class="handle" type="button" data-i18n-aria="aria.showbar"><span></span></button>
+
+  <div id="keybar" class="keybar glass" hidden>
+    <div class="keybar-scroll" id="keybar-scroll">
+      <div class="kgroup">
+        <button class="k" data-combo="ControlLeft,KeyC"><svg data-i="copy"></svg><span data-i18n="key.copy"></span></button>
+        <button class="k" data-combo="ControlLeft,KeyV"><svg data-i="clipboard"></svg><span data-i18n="key.paste"></span></button>
+        <button class="k" data-combo="ControlLeft,KeyX"><span data-i18n="key.cut"></span></button>
+        <button class="k" data-combo="ControlLeft,KeyA"><span data-i18n="key.all"></span></button>
+        <button class="k" data-combo="ControlLeft,KeyZ"><span data-i18n="key.undo"></span></button>
+        <button class="k" data-combo="ControlLeft,KeyY"><span data-i18n="key.redo"></span></button>
+        <button class="k" data-combo="ControlLeft,KeyS"><span data-i18n="key.save"></span></button>
+        <button class="k" data-combo="ControlLeft,KeyF"><span data-i18n="key.find"></span></button>
+        <button class="k" data-combo="ControlLeft,KeyP"><span data-i18n="key.print"></span></button>
+      </div>
+      <div class="kgroup">
+        <button class="k" data-key="MetaLeft">Start</button>
+        <button class="k" data-combo="AltLeft,Tab"><span data-i18n="key.switch"></span></button>
+        <button class="k" data-combo="AltLeft,F4"><span data-i18n="key.closewin"></span></button>
+        <button class="k" data-combo="MetaLeft,KeyD"><span data-i18n="key.desktop"></span></button>
+        <button class="k" data-combo="MetaLeft,KeyE"><span data-i18n="key.explorer"></span></button>
+        <button class="k" data-combo="MetaLeft,KeyR"><span data-i18n="key.run"></span></button>
+        <button class="k" data-combo="ControlLeft,ShiftLeft,Escape"><span data-i18n="key.taskmgr"></span></button>
+        <button class="k" data-combo="MetaLeft,ShiftLeft,KeyS"><span data-i18n="key.snip"></span></button>
+        <button class="k" data-combo="MetaLeft,KeyV"><span data-i18n="key.cliphist"></span></button>
+        <button class="k" data-combo="MetaLeft,ArrowUp"><span data-i18n="key.maximize"></span></button>
+        <button class="k" data-combo="MetaLeft,ArrowDown"><span data-i18n="key.minimize"></span></button>
+        <button class="k" data-combo="MetaLeft,KeyI"><span data-i18n="key.settings"></span></button>
+      </div>
+      <div class="kgroup">
+        <button class="k" data-combo="ControlLeft,KeyT"><span data-i18n="key.newtab"></span></button>
+        <button class="k" data-combo="ControlLeft,KeyW"><span data-i18n="key.closetab"></span></button>
+        <button class="k" data-combo="ControlLeft,ShiftLeft,KeyT"><span data-i18n="key.reopentab"></span></button>
+        <button class="k" data-combo="ControlLeft,Tab"><span data-i18n="key.nexttab"></span></button>
+        <button class="k" data-combo="ControlLeft,KeyL"><span data-i18n="key.address"></span></button>
+        <button class="k" data-key="F5"><span data-i18n="key.reload"></span></button>
+        <button class="k" data-combo="ControlLeft,Equal">Zoom +</button>
+        <button class="k" data-combo="ControlLeft,Minus">Zoom −</button>
+        <button class="k" data-combo="ControlLeft,Digit0">Zoom 100%</button>
+      </div>
+      <div class="kgroup">
+        <button class="k mod" data-mod="ControlLeft">Ctrl</button>
+        <button class="k mod" data-mod="AltLeft">Alt</button>
+        <button class="k mod" data-mod="ShiftLeft">Shift</button>
+        <button class="k mod" data-mod="MetaLeft">Win</button>
+      </div>
+      <div class="kgroup">
+        <button class="k" data-key="Escape">Esc</button>
+        <button class="k" data-key="Tab">Tab</button>
+        <button class="k" data-key="ArrowLeft" aria-label="Left"><svg data-i="left"></svg></button>
+        <button class="k" data-key="ArrowUp" aria-label="Up"><svg data-i="up"></svg></button>
+        <button class="k" data-key="ArrowDown" aria-label="Down"><svg data-i="down"></svg></button>
+        <button class="k" data-key="ArrowRight" aria-label="Right"><svg data-i="right"></svg></button>
+        <button class="k" data-key="Home">Home</button>
+        <button class="k" data-key="End">End</button>
+        <button class="k" data-key="PageUp" data-i18n="key.pgup"></button>
+        <button class="k" data-key="PageDown" data-i18n="key.pgdn"></button>
+        <button class="k" data-key="Delete" data-i18n="key.del"></button>
+        <button class="k" data-key="Backspace" aria-label="Backspace">⌫</button>
+        <button class="k" data-key="Enter" aria-label="Enter">⏎</button>
+        <button class="k" data-key="Insert">Ins</button>
+        <button class="k" data-key="ContextMenu" data-i18n="key.menu"></button>
+        <button class="k" data-key="PrintScreen" data-i18n="key.prtsc"></button>
+      </div>
+      <div class="kgroup">
+        <button class="k wide" data-act="sas"><svg data-i="key"></svg>Ctrl+Alt+Del</button>
+      </div>
+      <div class="kgroup" id="fkeys"></div>
+    </div>
+  </div>
+  <input id="kbd" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="enter" aria-label="Keyboard" tabindex="-1">
+
+  <div id="scrim" class="scrim"></div>
+
+  <!-- Menu -->
+  <section id="sheet-menu" class="sheet" role="dialog" aria-modal="true" aria-labelledby="t-menu">
+    <div class="sheet-top" data-drag><div class="grab"></div>
+      <div class="sheet-head"><h2 id="t-menu" data-i18n="menu.title"></h2><button class="icon-btn" data-close type="button" data-i18n-aria="aria.close"><svg data-i="close"></svg></button></div>
+    </div>
+    <div class="sheet-body">
+      <div class="tiles">
+        <button class="tile" data-open="sheet-files" id="tile-files"><svg data-i="folder"></svg><span data-i18n="menu.files"></span></button>
+        <button class="tile" data-open="sheet-chat"><svg data-i="chat"></svg><span data-i18n="menu.chat"></span><i id="chat-badge" class="badge" hidden></i></button>
+        <button class="tile" data-open="sheet-power" id="tile-power"><svg data-i="power"></svg><span data-i18n="menu.power"></span></button>
+        <button class="tile" id="tile-full"><svg data-i="expand"></svg><span data-i18n="menu.fullscreen"></span></button>
+      </div>
+
+      <h3 class="sec" data-i18n="menu.control"></h3>
+      <div class="card">
+        <div class="seg" data-seg="mode" role="radiogroup" data-i18n-aria="menu.control">
+          <button data-v="touchpad" role="radio"><svg data-i="touchpad"></svg><span data-i18n="ctl.touchpad"></span></button>
+          <button data-v="direct" role="radio"><svg data-i="touch"></svg><span data-i18n="ctl.direct"></span></button>
+        </div>
+        <p class="hint" id="mode-hint"></p>
+        <div class="line"><label for="r-sens" data-i18n="menu.sens"></label><output id="o-sens"></output></div>
+        <input id="r-sens" type="range" min="0.4" max="3" step="0.1" data-range="sens">
+        <div class="line sw-line"><span data-i18n="menu.longright"></span><button class="switch" role="switch" data-switch="longRight" type="button" aria-checked="true"></button></div>
+        <div class="line sw-line"><span data-i18n="menu.autokb"></span><button class="switch" role="switch" data-switch="autoKb" type="button" aria-checked="true"></button></div>
+      </div>
+
+      <h3 class="sec" data-i18n="menu.screen"></h3>
+      <div class="card">
+        <div id="monitors-wrap" hidden>
+          <div class="line"><span data-i18n="menu.monitor"></span></div>
+          <div class="chips" id="monitors"></div>
+        </div>
+        <div class="line"><span data-i18n="menu.quality"></span></div>
+        <div class="seg" data-seg="preset" role="radiogroup" data-i18n-aria="menu.quality">
+          <button data-v="saver" role="radio" data-i18n="preset.saver"></button>
+          <button data-v="balanced" role="radio" data-i18n="preset.balanced"></button>
+          <button data-v="max" role="radio" data-i18n="preset.max"></button>
+        </div>
+        <button class="disclosure" id="adv-toggle" type="button" aria-expanded="false"><span data-i18n="menu.advanced"></span><svg data-i="down"></svg></button>
+        <div id="adv" class="adv" hidden>
+          <div class="line"><label for="r-quality" data-i18n="menu.jpeg"></label><output id="o-quality"></output></div>
+          <input id="r-quality" type="range" min="10" max="95" step="5" data-range="quality">
+          <div class="line"><label for="r-fps">FPS</label><output id="o-fps"></output></div>
+          <input id="r-fps" type="range" min="1" max="30" step="1" data-range="fps">
+          <div class="line"><label for="r-maxw" data-i18n="menu.maxw"></label><output id="o-maxWidth"></output></div>
+          <input id="r-maxw" type="range" min="480" max="3840" step="160" data-range="maxWidth">
+        </div>
+        <div class="line sw-line" id="audio-line"><span data-i18n="menu.audio"></span><button class="switch" role="switch" data-switch="audio" type="button" aria-checked="false"></button></div>
+      </div>
+
+      <div id="clip-wrap">
+        <h3 class="sec" data-i18n="menu.clipboard"></h3>
+        <div class="card two">
+          <button class="btn soft" id="clip-send"><svg data-i="upload"></svg><span data-i18n="clip.send"></span></button>
+          <button class="btn soft" id="clip-get"><svg data-i="download"></svg><span data-i18n="clip.get"></span></button>
+        </div>
+      </div>
+
+      <h3 class="sec" data-i18n="menu.appearance"></h3>
+      <div class="card">
+        <div class="line"><span data-i18n="menu.language"></span></div>
+        <div class="seg" data-seg="lang" role="radiogroup" data-i18n-aria="menu.language">
+          <button data-v="auto" role="radio" data-i18n="opt.auto"></button>
+          <button data-v="it" role="radio">Italiano</button>
+          <button data-v="en" role="radio">English</button>
+        </div>
+        <div class="line"><span data-i18n="menu.theme"></span></div>
+        <div class="seg" data-seg="theme" role="radiogroup" data-i18n-aria="menu.theme">
+          <button data-v="auto" role="radio" data-i18n="opt.auto"></button>
+          <button data-v="dark" role="radio" data-i18n="theme.dark"></button>
+          <button data-v="light" role="radio" data-i18n="theme.light"></button>
+        </div>
+      </div>
+
+      <h3 class="sec" data-i18n="menu.update"></h3>
+      <div class="card" id="upd-card">
+        <div class="line"><span id="upd-title" data-i18n="upd.current"></span><span class="grow"></span><i id="upd-dot" class="badge" hidden></i></div>
+        <p class="hint" id="upd-text"></p>
+        <button class="btn primary block" id="upd-install" type="button" hidden><svg data-i="download"></svg><span data-i18n="upd.install"></span></button>
+        <button class="btn soft block" id="upd-open" type="button" hidden><svg data-i="download"></svg><span data-i18n="upd.open"></span></button>
+        <button class="btn soft block" id="upd-check" type="button"><svg data-i="restart"></svg><span data-i18n="upd.check"></span></button>
+      </div>
+
+      <h3 class="sec" data-i18n="menu.session"></h3>
+      <div class="card list">
+        <button class="row" id="btn-disconnect"><svg data-i="plug"></svg><span data-i18n="menu.disconnect"></span></button>
+        <button class="row danger" id="btn-logout"><svg data-i="logout"></svg><span data-i18n="menu.logout"></span></button>
+      </div>
+      <p class="version" id="version"></p>
+    </div>
+  </section>
+
+  <!-- Power -->
+  <section id="sheet-power" class="sheet" role="dialog" aria-modal="true" aria-labelledby="t-power">
+    <div class="sheet-top" data-drag><div class="grab"></div>
+      <div class="sheet-head"><h2 id="t-power" data-i18n="menu.power"></h2><button class="icon-btn" data-close type="button" data-i18n-aria="aria.close"><svg data-i="close"></svg></button></div>
+    </div>
+    <div class="sheet-body">
+      <div class="card list">
+        <button class="row" data-power="lock"><svg data-i="lock"></svg><span data-i18n="power.lock"></span></button>
+        <button class="row" data-power="sleep"><svg data-i="moon"></svg><span data-i18n="power.sleep"></span></button>
+        <button class="row warn" data-power="restart"><svg data-i="restart"></svg><span data-i18n="power.restart"></span></button>
+        <button class="row danger" data-power="shutdown"><svg data-i="power"></svg><span data-i18n="power.shutdown"></span></button>
+        <button class="row danger" data-power="logoff"><svg data-i="logout"></svg><span data-i18n="power.logoff"></span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Files -->
+  <section id="sheet-files" class="sheet tall" role="dialog" aria-modal="true" aria-labelledby="t-files">
+    <div class="sheet-top" data-drag><div class="grab"></div>
+      <div class="sheet-head"><h2 id="t-files" data-i18n="menu.files"></h2>
+        <button id="f-upload" class="btn soft sm" type="button"><svg data-i="upload"></svg><span data-i18n="files.upload"></span></button>
+        <button class="icon-btn" data-close type="button" data-i18n-aria="aria.close"><svg data-i="close"></svg></button>
+      </div>
+    </div>
+    <div class="crumbs-wrap">
+      <button id="f-up" class="icon-btn sm" type="button" data-i18n-aria="files.up"><svg data-i="arrowup"></svg></button>
+      <nav id="crumbs" class="crumbs" aria-label="Path"></nav>
+    </div>
+    <div id="drives" class="chips drives" hidden></div>
+    <div id="uploads" class="uploads"></div>
+    <div class="sheet-body files-body" id="f-body">
+      <ul id="f-list" class="flist"></ul>
+      <div id="f-empty" class="empty" hidden><svg data-i="empty"></svg><h3 data-i18n="files.empty"></h3><p data-i18n="files.emptyhint"></p></div>
+      <div id="f-loading" class="empty" hidden><div class="spinner"></div></div>
+    </div>
+    <input id="f-input" type="file" multiple hidden>
+  </section>
+
+  <!-- Chat -->
+  <section id="sheet-chat" class="sheet tall" role="dialog" aria-modal="true" aria-labelledby="t-chat">
+    <div class="sheet-top" data-drag><div class="grab"></div>
+      <div class="sheet-head"><h2 id="t-chat" data-i18n="menu.chat"></h2><button class="icon-btn" data-close type="button" data-i18n-aria="aria.close"><svg data-i="close"></svg></button></div>
+    </div>
+    <div class="sheet-body chat-body" id="chat-list" aria-live="polite"><p class="chat-empty" id="chat-empty" data-i18n="chat.empty"></p></div>
+    <form id="chat-form" class="chat-form" autocomplete="off">
+      <input id="chat-input" type="text" enterkeyhint="send" data-i18n-ph="chat.ph" autocapitalize="sentences">
+      <button class="icon-btn accent" type="submit" data-i18n-aria="chat.send"><svg data-i="send"></svg></button>
+    </form>
+  </section>
+
+  <!-- Clipboard fallback -->
+  <section id="sheet-clip" class="sheet" role="dialog" aria-modal="true" aria-labelledby="t-clip">
+    <div class="sheet-top" data-drag><div class="grab"></div>
+      <div class="sheet-head"><h2 id="t-clip"></h2><button class="icon-btn" data-close type="button" data-i18n-aria="aria.close"><svg data-i="close"></svg></button></div>
+    </div>
+    <div class="sheet-body">
+      <p class="hint" id="clip-hint"></p>
+      <textarea id="clip-text" rows="6" spellcheck="false" autocapitalize="off"></textarea>
+      <button class="btn primary block" id="clip-action" type="button"></button>
+    </div>
+  </section>
+
+  <!-- Dialog di conferma -->
+  <div id="dialog" class="dialog" hidden>
+    <div class="dialog-card glass" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-text">
+      <h3 id="dlg-title"></h3>
+      <p id="dlg-text"></p>
+      <div class="dialog-actions">
+        <button class="btn soft" id="dlg-cancel" type="button"></button>
+        <button class="btn primary" id="dlg-ok" type="button"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+</main>
+
+<noscript>Lumen Remote requires JavaScript.</noscript>
+</body>
+</html>

@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lumen-remote"
+dynamic = ["version"]
+description = "Controlla il tuo PC Windows dal telefono, via Tailscale. Open source, nessun limite."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["remote desktop", "tailscale", "teamviewer alternative", "remote control", "pwa"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Web Environment",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Networking",
+    "Topic :: Desktop Environment",
+]
+dependencies = [
+    "aiohttp>=3.9",
+    "mss>=9.0",
+    "Pillow>=10.0",
+    "segno>=1.6",
+    "pywin32>=306; sys_platform == 'win32'",
+    "comtypes>=1.4; sys_platform == 'win32'",
+    "pystray>=0.19; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+audio = ["PyAudioWPatch>=0.2.12; sys_platform == 'win32'"]
+dev = ["pytest>=8", "ruff>=0.5"]
+build = ["pyinstaller>=6", "build>=1"]
+
+[project.scripts]
+lumen = "lumen_remote.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/bianchiluca2302-cloud/lumen-remote"
+Issues = "https://github.com/bianchiluca2302-cloud/lumen-remote/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "lumen_remote.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+lumen_remote = ["web/**/*", "panelui/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "UP007"]

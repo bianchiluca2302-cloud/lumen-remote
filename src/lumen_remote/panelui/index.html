@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Lumen Remote</title>
+<meta name="theme-color" content="#0a0b12">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" href="icon.png">
+<style>
+:root {
+  --bg: #080910; --text: #eceef8; --dim: #8d92ad; --faint: #5d627c;
+  --accent: #6366f1; --accent2: #8b5cf6; --accent-soft: rgba(99,102,241,.16);
+  --green: #34d399; --red: #fb7185; --yellow: #fbbf24;
+  --line: rgba(255,255,255,.075);
+  --glass: linear-gradient(180deg, rgba(255,255,255,.065) 0%, rgba(255,255,255,.028) 38%, rgba(255,255,255,.02) 100%);
+  --r: 18px;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  background:
+    radial-gradient(620px 460px at 8% -6%, rgba(99,102,241,.30), transparent 70%),
+    radial-gradient(560px 420px at 102% 104%, rgba(139,92,246,.24), transparent 70%),
+    radial-gradient(380px 300px at 70% 8%, rgba(56,189,248,.07), transparent 70%),
+    var(--bg);
+  color: var(--text); font-size: 13.5px; overflow: hidden; user-select: none; -webkit-font-smoothing: antialiased;
+}
+.app { display: grid; grid-template-columns: 252px 1fr; gap: 10px; height: 100vh; padding: 10px; }
+
+/* vetro: sfumato, bordo, riflesso in alto, sfocatura dello sfondo */
+.glass {
+  background: var(--glass); border: 1px solid var(--line); border-radius: var(--r);
+  backdrop-filter: blur(26px) saturate(150%); -webkit-backdrop-filter: blur(26px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset 0 0 0 1px rgba(255,255,255,.015), 0 18px 50px -12px rgba(0,0,0,.55);
+  position: relative;
+}
+.glass::before {  /* riflesso diagonale */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(125deg, rgba(255,255,255,.075) 0%, rgba(255,255,255,0) 32%);
+}
+
+/* menu laterale */
+.side { display: flex; flex-direction: column; padding: 14px 12px; min-height: 0; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 14px; }
+.brand img { width: 30px; height: 30px; border-radius: 9px; box-shadow: 0 4px 16px rgba(99,102,241,.45); }
+.brand b { font-size: 16px; letter-spacing: .2px; }
+.grp { font-size: 10.5px; font-weight: 700; letter-spacing: .09em; color: var(--faint); padding: 14px 10px 6px; }
+.nav { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: 11px; cursor: pointer; color: #c9cce0;
+  transition: background .18s, color .18s; position: relative; }
+.nav:hover { background: rgba(255,255,255,.05); }
+.nav.on { background: linear-gradient(180deg, rgba(99,102,241,.26), rgba(99,102,241,.14)); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 0 0 1px rgba(129,140,248,.25); }
+.nav svg { width: 17px; height: 17px; flex: none; opacity: .9; }
+.nav .badge { margin-left: auto; font-size: 11px; color: var(--dim); }
+.spacer { flex: 1; }
+.upd { display: none; margin-left: auto; width: 30px; height: 30px; border-radius: 10px; place-items: center; cursor: pointer; color: #fff; flex: none;
+  background: linear-gradient(180deg, #7478ff, #5457e8); border: 1px solid rgba(255,255,255,.25);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 0 rgba(99,102,241,.6); animation: pulse 2.2s infinite; }
+.upd.on { display: grid; }
+.upd svg { width: 16px; height: 16px; }
+@keyframes pulse { 0% { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 0 rgba(99,102,241,.55); } 70%, 100% { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 10px rgba(99,102,241,0); } }
+.meter { border-radius: 14px; padding: 12px 14px; background: rgba(0,0,0,.22); border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+.meter small { font-size: 10px; font-weight: 700; letter-spacing: .09em; color: var(--faint); }
+.meter .big { font-size: 26px; font-weight: 700; margin: 2px 0 8px; }
+.meter .big i { font-style: normal; font-size: 12px; color: var(--dim); font-weight: 500; margin-left: 4px; }
+.bar { height: 3px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+.bar b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .4s; }
+.net { display: flex; align-items: center; gap: 8px; padding: 12px 8px 2px; font-size: 12.5px; color: var(--dim); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+.dot.ok { background: var(--green); box-shadow: 0 0 10px var(--green); }
+.dot.bad { background: var(--red); box-shadow: 0 0 10px var(--red); }
+
+/* contenuto */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 4px 6px 0 4px; }
+.tools { display: flex; align-items: center; gap: 8px; padding: 2px 0 14px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 11px; cursor: pointer; border: 1px solid var(--line);
+  background: var(--glass); color: var(--text); font: inherit; font-weight: 500; position: relative;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08); transition: transform .12s, background .15s, border-color .15s; }
+.btn:hover { background: rgba(255,255,255,.08); }
+.btn:active { transform: scale(.97); }
+.btn svg { width: 16px; height: 16px; }
+.btn.pri { background: linear-gradient(180deg, #7478ff, #5457e8); border-color: rgba(255,255,255,.22); color: #fff; font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 8px 24px -6px rgba(99,102,241,.65); }
+.btn.pri:hover { filter: brightness(1.08); }
+.btn.dng { color: var(--red); }
+.btn[disabled] { opacity: .4; pointer-events: none; }
+.sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+/* barra del titolo nella pagina (la finestra non ha la barra nativa) */
+.titlebar { display: flex; align-items: center; justify-content: space-between; height: 34px; margin: -4px 0 6px; flex: none; }
+.titlebar .drag { flex: 1; align-self: stretch; }
+.wc { display: flex; gap: 2px; }
+.wc button { width: 40px; height: 28px; border: 0; border-radius: 9px; background: transparent; color: var(--dim); cursor: pointer; display: grid; place-items: center; transition: background .15s, color .15s; }
+.wc button:hover { background: rgba(255,255,255,.09); color: var(--text); }
+.wc button.x:hover { background: #e5484d; color: #fff; }
+.wc svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.brand { cursor: default; }
+.page { display: none; flex: 1; min-height: 0; flex-direction: column; animation: in .28s ease; }
+.page.on { display: flex; }
+@keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-bottom: 14px; }
+h1 { font-size: 21px; font-weight: 700; letter-spacing: .1px; }
+.sub { color: var(--dim); font-size: 12.5px; margin-top: 3px; }
+.chips { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(0,0,0,.25); border: 1px solid var(--line); }
+.chip { padding: 5px 11px; border-radius: 9px; font-size: 12px; color: var(--dim); }
+.chip.on { background: rgba(255,255,255,.09); color: var(--text); box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
+.chip b { font-weight: 500; margin-left: 5px; color: var(--faint); }
+.banner { display: none; align-items: center; gap: 12px; padding: 11px 14px; margin-bottom: 12px; border-radius: 14px;
+  background: linear-gradient(90deg, rgba(99,102,241,.22), rgba(99,102,241,.08)); border: 1px solid rgba(129,140,248,.35);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+.banner.on { display: flex; }
+.banner .ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--accent); color: #fff; }
+.banner .ic svg { width: 16px; height: 16px; }
+
+/* tabella */
+.table { flex: 1; min-height: 0; overflow: auto; padding: 6px; }
+.th, .tr { display: grid; grid-template-columns: 1fr 190px 130px 44px; align-items: center; gap: 12px; padding: 0 14px; }
+.th { height: 34px; color: var(--faint); font-size: 11.5px; }
+.tr { height: 58px; border-radius: 13px; transition: background .15s; cursor: default; }
+.tr:hover { background: rgba(255,255,255,.04); }
+.tr.sel { background: var(--accent-soft); box-shadow: inset 0 0 0 1px rgba(129,140,248,.35); }
+.who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ico { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none; color: #a5a8ff;
+  background: linear-gradient(180deg, rgba(99,102,241,.30), rgba(99,102,241,.14)); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+.ico svg { width: 18px; height: 18px; }
+.who b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who span { color: var(--dim); font-size: 12px; }
+.live { color: var(--green); display: flex; align-items: center; gap: 7px; }
+.empty { position: absolute; inset: 40px 0 0; display: grid; place-items: center; text-align: center; color: var(--dim); line-height: 1.7; pointer-events: none; }
+.empty svg { width: 44px; height: 44px; opacity: .35; margin-bottom: 8px; }
+.iconbtn { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; cursor: pointer; color: var(--dim); }
+.iconbtn:hover { background: rgba(255,255,255,.08); color: var(--red); }
+.iconbtn svg { width: 16px; height: 16px; }
+
+/* schede */
+.card { padding: 18px 20px; margin-bottom: 12px; }
+.card h3 { font-size: 11px; letter-spacing: .09em; color: var(--faint); font-weight: 700; margin-bottom: 10px; }
+.addr { font-size: 20px; font-weight: 700; background: linear-gradient(90deg, #a5b4fc, #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent; user-select: text; word-break: break-all; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pw { font-family: Consolas, monospace; font-size: 18px; letter-spacing: .5px; user-select: text; }
+label.f { display: grid; grid-template-columns: 240px 1fr; align-items: center; gap: 12px; padding: 7px 0; color: #c9cce0; }
+input[type=text], input[type=number] { height: 36px; width: min(380px, 100%); border-radius: 11px; border: 1px solid var(--line); background: rgba(0,0,0,.28);
+  color: var(--text); padding: 0 12px; font: inherit; outline: none; user-select: text; box-shadow: inset 0 1px 2px rgba(0,0,0,.4); }
+input:focus { border-color: rgba(129,140,248,.7); box-shadow: 0 0 0 3px rgba(99,102,241,.22); }
+.sw { display: flex; align-items: center; gap: 12px; padding: 9px 0; cursor: pointer; color: #c9cce0; }
+.sw i { width: 38px; height: 22px; border-radius: 12px; background: rgba(255,255,255,.12); position: relative; transition: background .2s; flex: none; }
+.sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.sw.on i { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.sw.on i::after { transform: translateX(16px); }
+.note { color: var(--dim); font-size: 12px; line-height: 1.6; }
+
+/* QR 3D */
+.qrwrap { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; }
+.stage { position: relative; display: grid; place-items: center; overflow: hidden; min-height: 0; }
+#art { width: 100%; height: 100%; display: block; cursor: pointer; }
+.hint { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; color: var(--dim); font-size: 12.5px; pointer-events: none; }
+.hint b { color: #c4b5fd; font-weight: 600; }
+
+.foot { display: flex; justify-content: space-between; color: var(--faint); font-size: 12px; padding: 10px 6px 8px; }
+.toast { position: fixed; left: 50%; bottom: 44px; transform: translate(-50%, 20px); opacity: 0; transition: all .28s; padding: 10px 18px; border-radius: 14px;
+  background: rgba(20,22,40,.82); border: 1px solid var(--line); backdrop-filter: blur(20px); box-shadow: 0 14px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1); pointer-events: none; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+::-webkit-scrollbar { width: 10px; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 8px; border: 3px solid transparent; background-clip: content-box; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9m-4 4l3 3"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-tool" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6m0-6l-6 6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 0-2.3 5.6M20 4v6h-6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-4l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6l6-6 6 6"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16v4"/></symbol>
+</defs></svg>
+
+<div class="app">
+  <aside class="glass side">
+    <div class="brand"><img src="icon.png" alt=""><b>Lumen</b></div>
+    <div class="grp">PANNELLO</div>
+    <div class="nav on" data-p="home"><svg><use href="#i-grid"/></svg>Panoramica<span class="badge" id="nb">0</span></div>
+    <div class="nav" data-p="phone"><svg><use href="#i-phone"/></svg>Collega il telefono</div>
+    <div class="nav" data-p="access"><svg><use href="#i-key"/></svg>Accesso e password</div>
+    <div class="grp">STRUMENTI</div>
+    <div class="nav" data-p="settings"><svg><use href="#i-sliders"/></svg>Impostazioni</div>
+    <div class="nav" data-p="tools"><svg><use href="#i-tool"/></svg>Diagnosi e servizio</div>
+    <div class="spacer"></div>
+    <div class="meter"><small>COLLEGATI ORA</small><div class="big"><span id="big">0</span><i>dispositivi</i></div><div class="bar"><b id="barb"></b></div></div>
+    <div class="net"><span class="dot" id="netdot"></span><span id="nettxt">Tailscale…</span><span class="upd" id="upd" title=""><svg><use href="#i-up"/></svg></span></div>
+  </aside>
+
+  <section class="main">
+    <div class="titlebar">
+      <div class="drag" id="drag"></div>
+      <div class="wc">
+        <button id="w-min" title="Nascondi"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+        <button id="w-max" title="Ingrandisci"><svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1.5"/></svg></button>
+        <button id="w-x" class="x" title="Chiudi"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7m0-7l-7 7"/></svg></button>
+      </div>
+    </div>
+    <div id="page-home" class="page on">
+      <div class="tools">
+        <button class="btn pri" id="b-copy"><svg><use href="#i-copy"/></svg>Copia indirizzo</button>
+        <span class="sep"></span>
+        <button class="btn" id="b-kick" disabled><svg><use href="#i-x"/></svg>Scollega selezionato</button>
+        <button class="btn dng" id="b-kickall"><svg><use href="#i-x"/></svg>Scollega tutti</button>
+      </div>
+      <div class="head"><div><h1>Collegati ora</h1><div class="sub" id="sub">…</div></div>
+        <div class="chips"><span class="chip on">Tutti<b id="c-all">0</b></span><span class="chip">Attivi<b id="c-act">0</b></span></div></div>
+      <div class="banner" id="banner"><span class="ic"><svg><use href="#i-down"/></svg></span><span id="bantxt"></span></div>
+      <div class="glass table" id="table" style="position:relative">
+        <div class="th"><span>Dispositivo</span><span>Indirizzo</span><span>Collegato da</span><span></span></div>
+        <div id="rows"></div>
+        <div class="empty" id="empty"><div><svg><use href="#i-screen"/></svg><br>Nessuno è collegato.<br>Apri l'indirizzo dal telefono per collegarti.</div></div>
+      </div>
+    </div>
+
+    <div id="page-phone" class="page">
+      <div class="head"><div><h1>Collega il telefono</h1><div class="sub">Serve Tailscale attivo su PC e telefono. Una sfera fatta di pixel che fluttua sul foglio: tocca e vista dall'alto diventa il QR da inquadrare.</div></div></div>
+      <div class="qrwrap">
+        <div class="glass stage"><canvas id="art"></canvas><div class="hint" id="hint">Tocca la sfera per <b>guardarla dall'alto: è il QR</b></div></div>
+        <div>
+          <div class="glass card"><h3>INDIRIZZO</h3><div class="addr" id="addr">…</div><div class="row" style="margin-top:14px"><button class="btn pri" id="b-copy2"><svg><use href="#i-copy"/></svg>Copia indirizzo</button></div></div>
+          <div class="glass card"><h3>COME FARE</h3><div class="note">1. Apri la fotocamera del telefono.<br>2. Tocca la sfera qui accanto: diventa il QR.<br>3. Inquadra il QR e apri il link.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="page-access" class="page">
+      <div class="head"><div><h1>Accesso e password</h1><div class="sub">La password serve per entrare dal telefono. Resta salvata, cifrata, solo su questo PC.</div></div></div>
+      <div class="glass card"><h3>PASSWORD</h3><div class="pw" id="pw">••••••••••••</div>
+        <div class="row" style="margin-top:14px"><button class="btn pri" id="b-pw"><svg><use href="#i-eye"/></svg>Mostra / nascondi</button><button class="btn" id="b-pwcopy"><svg><use href="#i-copy"/></svg>Copia</button></div></div>
+      <div class="note">Per cambiarla: <b>lumen password --generate</b> da un terminale. Poi chi è collegato deve rifare il login.</div>
+    </div>
+
+    <div id="page-settings" class="page">
+      <div class="head"><div><h1>Impostazioni</h1><div class="sub" id="setsub"></div></div></div>
+      <div class="glass card">
+        <label class="f">Porta<input type="number" id="s-port" min="1024" max="65535"></label>
+        <label class="f">Collegamenti contemporanei<input type="number" id="s-max" min="1" max="10"></label>
+        <label class="f">Cartella dei file (vuoto = profilo)<input type="text" id="s-root"></label>
+        <div class="sw" id="s-power"><i></i>Consenti spegni / riavvia dal telefono</div>
+      </div>
+      <div class="glass card" id="upcard"><h3>AGGIORNAMENTI</h3>
+        <div id="uptxt" style="margin-bottom:12px"></div>
+        <div class="row"><button class="btn pri" id="b-upinstall" disabled><svg><use href="#i-down"/></svg>Scarica e installa</button><button class="btn" id="b-upcheck"><svg><use href="#i-refresh"/></svg>Controlla ora</button></div>
+        <div class="note" id="upnote" style="margin-top:10px"></div></div>
+      <div class="row"><button class="btn pri" id="b-save"><svg><use href="#i-down"/></svg>Salva impostazioni</button><button class="btn" id="b-restart"><svg><use href="#i-refresh"/></svg>Riavvia il servizio</button></div>
+      <div class="note" style="margin-top:12px">La porta nuova vale dopo il riavvio del servizio.</div>
+    </div>
+
+    <div id="page-tools" class="page">
+      <div class="head"><div><h1>Diagnosi e servizio</h1><div class="sub" id="toolsub"></div></div></div>
+      <div class="glass card"><h3>CONTROLLO</h3><div class="row"><button class="btn pri" id="b-doctor"><svg><use href="#i-tool"/></svg>Controlla che tutto funzioni</button><button class="btn" id="b-hide">Nascondi il pannello</button></div></div>
+      <div class="glass card"><h3>VERSIONE</h3><div id="ver"></div></div>
+    </div>
+
+    <div class="foot"><span id="f1"></span><span id="f2"></span></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const BASE = location.pathname;   // /<token>/
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let S = null, selected = null, page = 'home', pwShown = false, dirty = false;
+
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); }
+async function act(body) {
+  try { const r = await fetch(BASE + 'api/act', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return await r.json(); }
+  catch (e) { return { ok: false, error: String(e) }; }
+}
+function ago(s) { if (s == null) return '—'; if (s < 60) return s + ' s'; if (s < 3600) return Math.floor(s / 60) + ' min'; return Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min'; }
+
+$$('.nav').forEach((n) => n.addEventListener('click', () => go(n.dataset.p)));
+function go(p) {
+  page = p;
+  $$('.nav').forEach((n) => n.classList.toggle('on', n.dataset.p === p));
+  $$('.page').forEach((e) => e.classList.toggle('on', e.id === 'page-' + p));
+  if (p === 'phone') art.wake();
+}
+
+async function poll() {
+  try { S = await (await fetch(BASE + 'api/state')).json(); render(); } catch (e) { /* finestra in chiusura */ }
+  setTimeout(poll, 1500);
+}
+
+function render() {
+  const n = S.active;
+  $('#nb').textContent = n; $('#big').textContent = n; $('#c-all').textContent = n; $('#c-act').textContent = n;
+  $('#barb').style.width = Math.min(100, n * 50) + '%';
+  $('#sub').textContent = n === 0 ? 'Nessuno collegato' : (n === 1 ? '1 collegamento attivo' : n + ' collegamenti attivi');
+  $('#netdot').className = 'dot ' + (S.tsOk ? 'ok' : 'bad');
+  $('#nettxt').textContent = S.tsOk ? 'Tailscale collegato · ' + S.tsIp : 'Tailscale non collegato';
+  $('#f1').textContent = 'Collegati: ' + n + ' · Porta: ' + S.port;
+  $('#f2').textContent = 'Versione ' + S.version + ' · ' + (S.service ? 'servizio attivo' : 'servizio con versione vecchia o fermo');
+  $('#addr').textContent = S.address || 'Tailscale non connesso';
+  $('#ver').textContent = 'Lumen ' + S.version + (S.update && S.update.available ? ' · disponibile ' + S.update.latest : ' · aggiornato');
+  $('#toolsub').textContent = S.service ? 'Il servizio è attivo e scrive lo stato.' : 'Il servizio ha codice vecchio o non è attivo: lancia Aggiorna-servizio.bat.';
+  renderUpdate();
+  const ban = $('#banner');
+  if (S.update && S.update.available) { ban.classList.add('on'); $('#bantxt').textContent = 'Lumen ' + S.update.latest + ' è pronto. Hai la versione ' + S.version + '.'; } else ban.classList.remove('on');
+
+  const rows = $('#rows');
+  const key = JSON.stringify(S.sessions.map((s) => [s.ip, s.since]));
+  if (rows.dataset.k !== key) {
+    rows.dataset.k = key;
+    rows.innerHTML = S.sessions.map((s) => `<div class="tr${selected === s.ip ? ' sel' : ''}" data-ip="${esc(s.ip)}">
+      <div class="who"><span class="ico"><svg><use href="#i-phone"/></svg></span><div><b>${esc(s.name)}</b><span>Remote · Lumen</span></div></div>
+      <span>${esc(s.ip)}</span><span class="live"><span class="dot ok"></span>${ago(s.since)}</span>
+      <span class="iconbtn" data-kick="${esc(s.ip)}" title="Scollega"><svg><use href="#i-x"/></svg></span></div>`).join('');
+  }
+  $('#empty').style.display = S.sessions.length ? 'none' : 'grid';
+  $('#b-kick').disabled = !selected;
+  if (S.qr) art.set(S.qr);
+
+  const st = S.settings;
+  $('#setsub').textContent = st ? '' : (S.settingsError ? 'Impostazioni non lette: ' + S.settingsError : 'Caricamento…');
+  if (st && !dirty && document.activeElement.tagName !== 'INPUT') {
+    $('#s-port').value = st.configPort; $('#s-max').value = st.maxClients; $('#s-root').value = st.filesRoot || '';
+    $('#s-power').classList.toggle('on', !!st.allowPower);
+  }
+}
+
+const UPREASON = {
+  no_service: 'Si installa da solo solo col servizio Lumen (Installa-Lumen.bat); questo PC usa il codice del progetto.',
+  no_venv: 'Si installa da solo solo nella installazione fatta da Installa-Lumen.bat.',
+  no_assets: 'La versione nuova non ha ancora il file da scaricare: scaricala dalla pagina della release.',
+  not_windows: 'Disponibile solo su Windows.', busy: 'Un aggiornamento è già in corso.',
+  checksum_mismatch: 'Il file scaricato non corrisponde alla firma: non installato.', pip_failed: 'Installazione non riuscita.',
+};
+let upBusy = false;
+function renderUpdate() {
+  const u = S.update, on = !!(u && u.available);
+  $('#upd').classList.toggle('on', on);
+  $('#upd').title = on ? 'Aggiornamento disponibile: Lumen ' + u.latest : '';
+  $('#uptxt').textContent = !u ? 'Stato non disponibile (servizio non raggiungibile).'
+    : on ? 'Disponibile Lumen ' + u.latest + ' (hai la ' + S.version + ').'
+    : !u.configured ? 'Lumen ' + S.version + ' · controllo aggiornamenti non ancora configurato.' : 'Lumen ' + S.version + ' · sei aggiornato.';
+  $('#upnote').textContent = upBusy ? '' : (u && on && !u.canInstall ? (UPREASON[u.reason] || '') + (u.url ? ' ' + u.url : '') : (u && u.error ? 'Ultimo errore: ' + u.error : ''));
+  $('#b-upinstall').disabled = upBusy || !(u && u.canInstall);
+}
+$('#upd').onclick = () => go('settings');
+$('#b-upcheck').onclick = async () => {
+  $('#uptxt').textContent = 'Controllo…';
+  const r = await act({ action: 'update_check' });
+  if (r.ok && r.update) { S.update = r.update; toast(r.update.available ? 'Disponibile Lumen ' + r.update.latest + '.' : 'Sei già aggiornato.'); } else toast('Controllo non riuscito: ' + (r.error || ''));
+  renderUpdate();
+};
+$('#b-upinstall').onclick = async () => {
+  upBusy = true; $('#b-upinstall').disabled = true; $('#upnote').textContent = 'Scarico e installo… può volerci un minuto. Il servizio si riavvia da solo.';
+  const r = await act({ action: 'update_install' });
+  upBusy = false;
+  if (r.ok) { toast('Aggiornato. Il servizio si sta riavviando.'); $('#upnote').textContent = 'Fatto: il servizio riparte con la nuova versione (qualche secondo).'; }
+  else { toast('Aggiornamento non riuscito.'); $('#upnote').textContent = UPREASON[r.error] || ('Errore: ' + (r.error || r.message || '')); }
+  renderUpdate();
+};
+
+$('#rows').addEventListener('click', async (e) => {
+  const k = e.target.closest('[data-kick]');
+  if (k) { const r = await act({ action: 'kick', ip: k.dataset.kick }); toast(r.ok ? 'Client scollegato (dovrà rifare il login).' : 'Non riuscito: ' + (r.error || '')); return; }
+  const row = e.target.closest('.tr'); if (!row) return;
+  selected = selected === row.dataset.ip ? null : row.dataset.ip;
+  $$('.tr').forEach((t) => t.classList.toggle('sel', t.dataset.ip === selected)); $('#b-kick').disabled = !selected;
+});
+$('#b-kick').onclick = async () => { const r = await act({ action: 'kick', ip: selected }); toast(r.ok ? 'Client scollegato (dovrà rifare il login).' : 'Non riuscito: ' + (r.error || '')); selected = null; };
+$('#b-kickall').onclick = async () => { const r = await act({ action: 'kick', ip: '*' }); toast(r.ok ? 'Tutti scollegati.' : 'Non riuscito: ' + (r.error || '')); };
+const copyAddr = async () => { const r = await act({ action: 'copy_address' }); toast(r.ok ? 'Indirizzo copiato.' : 'Indirizzo non disponibile (Tailscale non connesso?).'); };
+$('#b-copy').onclick = copyAddr; $('#b-copy2').onclick = copyAddr;
+$('#b-pw').onclick = async () => { pwShown = !pwShown; if (!pwShown) { $('#pw').textContent = '••••••••••••'; return; } const r = await act({ action: 'password' }); $('#pw').textContent = r.ok ? r.password : 'Nessuna password salvata'; };
+$('#b-pwcopy').onclick = async () => { const r = await act({ action: 'copy_password' }); toast(r.ok ? 'Password copiata.' : 'Nessuna password salvata.'); };
+$('#b-doctor').onclick = () => act({ action: 'doctor' });
+$('#b-hide').onclick = () => act({ action: 'hide' });
+$('#s-power').onclick = (e) => { e.currentTarget.classList.toggle('on'); dirty = true; };
+$$('#page-settings input').forEach((i) => i.addEventListener('input', () => { dirty = true; }));
+$('#b-save').onclick = async () => {
+  const r = await act({ action: 'settings', port: +$('#s-port').value, maxClients: +$('#s-max').value, allowPower: $('#s-power').classList.contains('on'), filesRoot: $('#s-root').value.trim() || null });
+  dirty = !r.ok; toast(r.ok ? 'Impostazioni salvate.' + (r.restartNeeded ? ' Riavvia il servizio per la nuova porta.' : '') : 'Non riuscito: ' + (r.error || r.message || ''));
+};
+// barra del titolo: trascinamento (lo fa il PC seguendo il mouse), riduci = nascondi, ingrandisci, chiudi
+const dragStart = e => { if (e.button === 0) { e.preventDefault(); act({ action: 'win', op: 'drag' }); } };
+$('#drag').addEventListener('mousedown', dragStart);
+$('.brand').addEventListener('mousedown', dragStart);
+$('#drag').addEventListener('dblclick', () => act({ action: 'win', op: 'max' }));
+$('#w-min').onclick = () => act({ action: 'win', op: 'min' });
+$('#w-max').onclick = () => act({ action: 'win', op: 'max' });
+$('#w-x').onclick = () => act({ action: 'win', op: 'close' });
+$('#b-restart').onclick = async () => { const r = await act({ action: 'restart' }); toast(r.ok ? 'Riavvio in corso…' : 'Non riuscito: ' + (r.error || '')); };
+
+/* ---------- QR: una sfera fatta di pixel grandi che fluttua sul foglio e gira. Ogni pixel e' una colonna verticale
+   sopra un modulo del QR (o del margine bianco): la proiezione e' ortogonale, quindi vista dall'alto l'altezza
+   non conta e la sfera E' il QR. Al tocco la vista passa dall'alto e la rotazione si ferma su un quarto di giro. ---------- */
+const art = (() => {
+  const cv = $('#art'), ctx = cv.getContext('2d');
+  let m = null, n = 0, key = '', flat = 0, flatT = 0, last = 0, running = false, W = 0, H = 0, dpr = 1;
+  let cells = [], R = 1, ang = .7;
+  const WHITE = [247, 245, 255];
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const rgba = (c, a = 1, k = 1) => `rgba(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0},${a})`;
+  const CORE = [232, 104, 22], CORE2 = [244, 63, 94], SPH1 = [124, 92, 250], SPH2 = [14, 150, 214], RAY1 = [214, 40, 142], RAY2 = [244, 72, 98], FIND = [76, 70, 222];
+  const RAYS = [[244, 63, 94], [251, 146, 60], [250, 204, 21], [52, 211, 153], [34, 211, 238], [129, 140, 248], [232, 121, 249], [244, 114, 182]];
+
+  // colore di ogni modulo del QR (la figura vista dall'alto: nucleo, sfera, raggi)
+  function modColor(x, y) {
+    const c = (n - 1) / 2, dx = x - c, dy = y - c, d = Math.hypot(dx, dy), r = d / (n / 2);
+    if (((x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9)) && r > .85) return FIND;
+    if (r < .2) return mix(CORE2, CORE, clamp(1 - r / .2 + .15));
+    if (r < .6) return mix(SPH1, SPH2, clamp(r / .6));
+    const ang = Math.atan2(dy, dx); let best = 9;
+    for (let k = 0; k < 8; k++) { let da = Math.abs(((ang - k * Math.PI / 4) + Math.PI * 3) % (Math.PI * 2) - Math.PI); da = Math.min(da, Math.PI * 2 - da); best = Math.min(best, d * Math.sin(Math.min(da, Math.PI / 2))); }
+    return best < 1.35 ? mix(RAY1, RAY2, clamp((r - .6) / .4)) : mix(SPH2, SPH1, .35);
+  }
+  function build() {
+    const h2 = n / 2; R = Math.hypot(h2, h2) - .2;               // gli angoli del QR stanno ancora sulla sfera
+    const E = Math.ceil(R - h2) + 1;
+    cells = [];
+    for (let y = -E; y < n + E; y++) for (let x = -E; x < n + E; x++) {
+      const X = x + .5 - h2, Y = y + .5 - h2, d = Math.hypot(X, Y);
+      if (d > R) continue;
+      const dark = x >= 0 && y >= 0 && x < n && y < n && !!m[y][x];
+      const h = Math.max(1, Math.round(Math.sqrt(R * R - d * d)));  // gradini interi: pixel grandi
+      cells.push({ x0: X - .5, y0: Y - .5, h, col: dark ? modColor(x, y) : WHITE, side: dark ? modColor(x, y) : [206, 196, 255], k: .78 + .3 * (h / R) });
+    }
+  }
+  function set(mat) { const k = JSON.stringify(mat); if (k === key) return; key = k; m = mat; n = mat.length; build(); wake(); }
+  function resize() { dpr = window.devicePixelRatio || 1; const r = cv.getBoundingClientRect(); W = Math.max(10, r.width); H = Math.max(10, r.height); cv.width = W * dpr; cv.height = H * dpr; }
+
+  function frame(now) {
+    running = false;
+    if (!m || page !== 'phone') return;
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+    flat += (flatT - flat) * (1 - Math.exp(-dt * 3.4));
+    if (Math.abs(flatT - flat) < .0008) flat = flatT;
+    const Q = Math.PI / 2;
+    if (flatT) ang += (Math.round(ang / Q) * Q - ang) * (1 - Math.exp(-dt * 3.4));   // si ferma dritto (il QR si legge a ogni quarto di giro)
+    else ang += dt * .35;
+    resize(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const T = now / 1000;
+    const phi = (30 + 60 * flat) * Math.PI / 180;                            // 90° = vista dall'alto
+    const cs = Math.cos(ang), sn = Math.sin(ang), sp = Math.sin(phi), cp = Math.cos(phi);
+    const S = R + 1.6, mn = Math.min(W, H);
+    const uFlat = mn * .92 / (2 * S), u = uFlat * (1 - .36 * (1 - flat));
+    const ox = W / 2, oy = H / 2 + (1 - flat) * mn * .2;
+    const P = (x, y, z) => { const rx = x * cs - y * sn, ry = x * sn + y * cs; return [ox + rx * u, oy + (ry * sp - z * cp) * u, ry]; };
+    const poly = (pts, fill, stroke) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); } };
+
+    // il foglio bianco con spessore e alone viola
+    const th2 = .6, a = -S, b = S;
+    ctx.save(); ctx.shadowColor = 'rgba(120,100,255,.5)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14;
+    poly([P(a, a, -th2), P(b, a, -th2), P(b, b, -th2), P(a, b, -th2)], 'rgba(120,100,255,.5)'); ctx.restore();
+    [[[a, b], [b, b]], [[b, a], [b, b]], [[a, a], [a, b]], [[a, a], [b, a]]].forEach(([p, q]) => {
+      const A = P(p[0], p[1], 0), B = P(q[0], q[1], 0), A2 = P(p[0], p[1], -th2), B2 = P(q[0], q[1], -th2);
+      if (Math.abs(A[1] - A2[1]) < .5) return; poly([A, B, B2, A2], 'rgb(196,188,246)');
+    });
+    const g = ctx.createLinearGradient(...P(a, a, 0).slice(0, 2), ...P(b, b, 0).slice(0, 2));
+    g.addColorStop(0, '#fcfbff'); g.addColorStop(1, '#ebe6ff');
+    poly([P(a, a, 0), P(b, a, 0), P(b, b, 0), P(a, b, 0)], g, 'rgba(120,100,255,.25)');
+
+    // la sfera sospesa: ombra e luce viola sul foglio, piu' sfocate quanto piu' e' in alto
+    const lift = 1 - smooth(0, .7, flat), hover = (1.4 + .9 * Math.sin(T * 1.7)) * lift;
+    const zc = R + .3 + hover, Sh = P(0, 0, 0), rad = R * u;
+    if (lift > .01) {
+      ctx.save(); ctx.globalAlpha = lift;
+      let gr = ctx.createRadialGradient(Sh[0], Sh[1], 0, Sh[0], Sh[1], rad * 1.5); gr.addColorStop(0, 'rgba(170,130,255,.32)'); gr.addColorStop(1, 'rgba(170,130,255,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(Sh[0], Sh[1], rad * 1.5, rad * 1.5 * sp, 0, 0, 7); ctx.fill();
+      ctx.filter = `blur(${6 + hover * 4}px)`; ctx.fillStyle = `rgba(55,35,150,${.36 - hover * .04})`;
+      ctx.beginPath(); ctx.ellipse(Sh[0], Sh[1], rad * .9, rad * .9 * sp, 0, 0, 7); ctx.fill(); ctx.filter = 'none';
+      const C = P(0, 0, zc);
+      gr = ctx.createRadialGradient(C[0], C[1], rad * .5, C[0], C[1], rad * 1.45); gr.addColorStop(0, 'rgba(139,92,246,.30)'); gr.addColorStop(1, 'rgba(139,92,246,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(C[0], C[1], rad * 1.45, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+
+    // le colonne di pixel, dalla piu' lontana alla piu' vicina
+    const faces = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([nx, ny]) => ({ nx, ny, ry: nx * sn + ny * cs, rx: nx * cs - ny * sn }));
+    const vis = faces.filter((f) => f.ry > .001 && cp > .01);
+    const order = cells.map((c) => ({ c, d: (c.x0 + .5) * sn + (c.y0 + .5) * cs })).sort((p, q) => p.d - q.d);
+    const grid = .1 * (1 - flat), ov = .03 * flat;                        // righe tra i pixel nella sfera, niente fessure nel QR
+    for (const { c } of order) {
+      const x0 = c.x0 - ov, y0 = c.y0 - ov, x1 = c.x0 + 1 + ov, y1 = c.y0 + 1 + ov, zt = zc + c.h, zb = zc - c.h;
+      for (const f of vis) {
+        const e = f.nx ? (f.nx > 0 ? [[x1, y0], [x1, y1]] : [[x0, y1], [x0, y0]]) : (f.ny > 0 ? [[x1, y1], [x0, y1]] : [[x0, y0], [x1, y0]]);
+        const k = .42 + .25 * f.ry - .14 * f.rx;
+        poly([P(e[0][0], e[0][1], zt), P(e[1][0], e[1][1], zt), P(e[1][0], e[1][1], zb), P(e[0][0], e[0][1], zb)], rgba(c.side, 1, k * 1.25), grid ? `rgba(10,8,30,${grid})` : null);
+      }
+      const k = c.k + (1 - c.k) * flat;
+      poly([P(x0, y0, zt), P(x1, y0, zt), P(x1, y1, zt), P(x0, y1, zt)], rgba(c.col, 1, k), grid ? `rgba(10,8,30,${grid})` : null);
+    }
+    $('#hint').innerHTML = flatT ? 'Inquadra il QR · tocca ancora per <b>far girare la sfera</b>' : 'Tocca la sfera per <b>guardarla dall\'alto: è il QR</b>';
+    wake();
+  }
+  function wake() { if (!running && m && page === 'phone') { running = true; requestAnimationFrame(frame); } }
+  cv.addEventListener('click', () => { flatT = flatT ? 0 : 1; wake(); });
+  window.addEventListener('resize', wake);
+  return { set, wake };
+})();
+
+poll();
+</script>
+</body>
+</html>
