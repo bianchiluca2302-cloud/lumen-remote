@@ -270,6 +270,8 @@ export class Keyboard {
     this.bar = $('#keybar');
     this.isOpen = false;
     this.auto = false;         // aperta da sola (campo di testo sul PC) e non dal pulsante
+    this.confirmed = false;    // il PC ha confermato un campo di testo (o e' aperta a mano)
+    this.serverAware = false;  // il server manda 'textfocus' (servizio aggiornato)
     this.armed = false;        // campo nascosto con il focus ma senza tastiera, pronto ad aprirsi
     this.mods = {};            // code -> 'once' | 'lock'
     this.lastModTap = {};
@@ -324,6 +326,7 @@ export class Keyboard {
   open(auto = false) {
     this.isOpen = true;
     this.auto = auto;
+    this.confirmed = !auto;
     this.armed = false;
     this.bar.hidden = false;
     requestAnimationFrame(() => this.bar.classList.add('show'));
@@ -357,6 +360,7 @@ export class Keyboard {
   /* Apertura immediata al tocco (dentro il gesto, quindi iOS la mostra subito). Se il PC non conferma un
      campo di testo entro poco, si richiude da sola. */
   tapOpen() {
+    if (!this.serverAware) { this.arm(); return; }   // servizio vecchio: nessuna conferma possibile, niente tastiera a ogni tocco
     if (this.isOpen) { clearTimeout(this.pending); return; }
     this.open(true);
     clearTimeout(this.pending);
@@ -367,9 +371,9 @@ export class Keyboard {
   textFocus(on) {
     clearTimeout(this.pending);
     if (on) {
-      if (this.isOpen) return;
+      if (this.isOpen) { this.confirmed = true; this.onState(true); return; }
       if (!this.armed) this.arm();           // focus avviato dal PC (mouse, tastiera): prova comunque
-      if (this.armed) this.open(true);
+      if (this.armed) { this.open(true); this.confirmed = true; this.onState(true); }
     } else if (this.isOpen && this.auto) {
       this.close();
     } else {
@@ -381,6 +385,7 @@ export class Keyboard {
     if (!this.isOpen) return;
     this.isOpen = false;
     this.auto = false;
+    this.confirmed = false;
     this.bar.classList.remove('show');
     setTimeout(() => { if (!this.isOpen) this.bar.hidden = true; }, 300);
     if (!fromBlur) this.input.blur();

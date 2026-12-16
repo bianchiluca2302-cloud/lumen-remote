@@ -15,6 +15,8 @@ export class View {
     this.hasFrame = false;
     this.curN = { x: 0.5, y: 0.5, vis: false };
     this.maxZoom = 8;
+    this.cover = 0;        // altezza coperta in basso (tastiera + barra tasti)
+    this.lift = 0;         // di quanto e' spostato verso l'alto lo schermo per non finire sotto la tastiera
     new ResizeObserver(() => { this.measure(); this.apply(); }).observe(stage);
     this.measure();
   }
@@ -41,7 +43,7 @@ export class View {
     this.clampCenter();
     const s = this.scale;
     const tx = this.rect.width / 2 - this.cx * s;
-    const ty = this.rect.height / 2 - this.cy * s;
+    const ty = this.rect.height / 2 - this.cy * s - this.lift;
     this.world.style.transform = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${s})`;
     this.world.style.setProperty('--inv', String(1 / s));
     this.onChange(this);
@@ -141,10 +143,40 @@ export class View {
     return { x: clamp(px / this.fw, 0, 1), y: clamp(py / this.fh, 0, 1) };
   }
 
+  /* ---- Tastiera: lo schermo sale quanto basta perche' il punto dove si scrive resti sopra barra tasti e tastiera ---- */
+  setCover(px) {
+    px = Math.max(0, Math.round(px));
+    if (px === this.cover) return;
+    this.cover = px;
+    this.updateLift(true);
+  }
+  updateLift(smooth = false) {
+    if (!this.fw) return;
+    let lift = 0;
+    if (this.cover > 0) {
+      const s = this.scale;
+      const ty0 = this.rect.height / 2 - this.cy * s;                       // senza sollevamento
+      const curY = ty0 + this.curN.y * this.fh * s;                          // y del cursore nello stage
+      const free = this.rect.height - this.cover - 28;                       // limite basso visibile
+      lift = Math.max(0, curY - free);
+      lift = Math.min(lift, this.cover, Math.max(0, curY - 64));             // non oltre la tastiera, e il cursore non esce dall'alto
+    }
+    lift = Math.round(lift);
+    if (lift === this.lift) return;
+    this.lift = lift;
+    if (smooth) {
+      this.world.classList.add('smooth');
+      clearTimeout(this._st);
+      this._st = setTimeout(() => this.world.classList.remove('smooth'), 420);
+    }
+    this.apply();
+  }
+
   /* ---- Cursore remoto ---- */
   setCursor(x, y, vis) {
     this.curN = { x, y, vis: vis !== false };
     this.placeCursor();
+    if (this.cover > 0) this.updateLift(true);
   }
   placeCursor() {
     if (!this.fw) return;

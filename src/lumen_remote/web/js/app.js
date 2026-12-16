@@ -153,7 +153,7 @@ async function startSession() {
   });
   link.on('cur', (m) => { view.setCursor(m.x, m.y, m.vis); if (S.mode === 'touchpad') view.followCursor(); });
   link.on('clip', onClip);
-  link.on('textfocus', (m) => { if (S.autoKb && kb && !$session.hidden) kb.textFocus(!!m.on); });
+  link.on('textfocus', (m) => { if (kb) kb.serverAware = true; if (S.autoKb && kb && !$session.hidden) kb.textFocus(!!m.on); });
   link.on('chat', (m) => addChat(m.text, m.from === 'host' ? 'host' : 'me', true));
   link.on('error', (m) => {
     if (m.code === 'sas_unsupported') toast(t('sas.unsupported'), { duration: 6500 });
@@ -334,6 +334,12 @@ function renderMonitors() {
   const wrap = $('#monitors-wrap'), box = $('#monitors');
   box.innerHTML = '';
   wrap.hidden = monitors.length < 2;
+  const mb = $('#btn-monitor');
+  if (mb) {
+    mb.hidden = monitors.length < 2;
+    const idx = Math.max(0, monitors.findIndex((m) => m.id === activeMon));
+    $('#mon-n').textContent = String(idx + 1);
+  }
   monitors.forEach((m, i) => {
     const b = el('button', 'chip' + (m.id === activeMon ? ' on' : ''));
     b.type = 'button';
@@ -344,6 +350,16 @@ function renderMonitors() {
     b.addEventListener('click', () => { haptic(8); link && link.send({ t: 'cfg', monitor: m.id }); activeMon = m.id; renderMonitors(); });
     box.appendChild(b);
   });
+}
+
+function nextMonitor() {
+  if (monitors.length < 2 || !link) return;
+  const i = Math.max(0, monitors.findIndex((m) => m.id === activeMon));
+  const m = monitors[(i + 1) % monitors.length];
+  haptic(8);
+  link.send({ t: 'cfg', monitor: m.id });
+  activeMon = m.id; renderMonitors();
+  toast(t('monitor.n', { n: monitors.indexOf(m) + 1 }) + ` · ${m.width}x${m.height}`, { duration: 1500 });
 }
 
 let cfgTimer = null;
@@ -612,12 +628,21 @@ function setPan(on) {
   $session.classList.toggle('panning', on);
 }
 
+/* quanto copre in basso la tastiera di iOS + la barra tasti (solo se stiamo scrivendo davvero) */
+function syncKbCover() {
+  const writing = kb && kb.isOpen && kb.confirmed;
+  const inset = parseFloat(root.style.getPropertyValue('--kb')) || 0;
+  const bar = $('#keybar');
+  view && view.setCover(writing ? inset + (bar && !bar.hidden ? bar.offsetHeight : 0) + 6 + 14 : 0);
+}
+
 function trackKeyboardInset() {
   const vv = window.visualViewport;
   if (!vv) return;
   const f = () => {
     const inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
     root.style.setProperty('--kb', inset + 'px');
+    syncKbCover();
   };
   vv.addEventListener('resize', f);
   vv.addEventListener('scroll', f);
@@ -650,7 +675,7 @@ function init() {
     send: (m) => link && link.send(m),
     features: () => features,
     onToast: (w) => { if (w === 'sas') toast(t('sas.unsupported'), { duration: 6500 }); },
-    onState: (open) => { $('#btn-kbd').setAttribute('aria-pressed', open ? 'true' : 'false'); $('#btn-kbd').classList.toggle('on', open); root.classList.toggle('kb-open', open); },
+    onState: (open) => { syncKbCover(); $('#btn-kbd').setAttribute('aria-pressed', open ? 'true' : 'false'); $('#btn-kbd').classList.toggle('on', open); root.classList.toggle('kb-open', open); },
     canCapture: () => !$session.hidden && !anySheetOpen() && $('#overlay').hidden,
   });
 
@@ -665,6 +690,8 @@ function init() {
     toast(t('fs.hint'), { duration: 9000 });
   };
   matchMedia('(orientation: landscape)').addEventListener('change', () => setTimeout(fsHint, 400));
+
+  $('#btn-monitor').addEventListener('click', nextMonitor);
 
   /* tastiera automatica: il campo nascosto prende il focus al tocco (gesto valido per iOS) */
   let tapDown = null;

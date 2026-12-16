@@ -10,7 +10,7 @@ const it = {
   'login.retryin': 'Riprova tra {s} s',
 
   'aria.language': 'Cambia lingua', 'aria.showpw': 'Mostra o nascondi la password',
-  'aria.status': 'Stato della connessione', 'aria.pan': 'Sposta la vista', 'aria.fit': 'Adatta allo schermo',
+  'aria.status': 'Stato della connessione', 'aria.monitor': 'Cambia schermo', 'aria.pan': 'Sposta la vista', 'aria.fit': 'Adatta allo schermo',
   'aria.mode': 'Cambia modalità di controllo', 'aria.keyboard': 'Tastiera', 'aria.menu': 'Menu',
   'aria.showbar': 'Mostra la barra degli strumenti', 'aria.close': 'Chiudi',
 
@@ -108,7 +108,7 @@ const en = {
   'login.retryin': 'Retry in {s} s',
 
   'aria.language': 'Change language', 'aria.showpw': 'Show or hide password',
-  'aria.status': 'Connection status', 'aria.pan': 'Move the view', 'aria.fit': 'Fit to screen',
+  'aria.status': 'Connection status', 'aria.monitor': 'Switch screen', 'aria.pan': 'Move the view', 'aria.fit': 'Fit to screen',
   'aria.mode': 'Switch control mode', 'aria.keyboard': 'Keyboard', 'aria.menu': 'Menu',
   'aria.showbar': 'Show toolbar', 'aria.close': 'Close',
 
