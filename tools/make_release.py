@@ -29,6 +29,12 @@ INSTALLAZIONE (2 minuti)
 6. Sul telefono installa Tailscale, accedi con lo STESSO account e apri l'indirizzo mostrato
    (con il codice QR). Aggiungi la pagina alla Home per usarla come app.
 
+Sul PC, vicino all'orologio, compare l'icona di Lumen (verde = collegato, giallo = pronto, rosso = non
+raggiungibile). Un clic apre il pannello: chi e' collegato, il QR per il telefono, password, impostazioni,
+aggiornamenti. Se la chiudi, la ritrovi nel menu Start ("Lumen Remote").
+
+Su iPhone, per avere lo schermo intero senza la barra di Safari: Condividi > Aggiungi alla schermata Home.
+
 Ogni installazione genera una password diversa. Per cambiarla: apri un terminale e scrivi
     lumen password
 

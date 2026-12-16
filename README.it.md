@@ -27,6 +27,10 @@ Lumen Remote gira sul PC che vuoi controllare e serve una web app pensata per il
 | **Qualità** | Preset più fps, qualità JPEG e risoluzione massima |
 | **Alimentazione** | Blocca, sospendi, riavvia, spegni, esci (con conferma) |
 | **Chat** | Messaggio al PC (compare come finestra) |
+| **Tastiera automatica** | Si apre da sola al tocco, se sul PC c'è un campo di testo attivo (interruttore nel menu) |
+| **Icona nella barra di Windows** | Verde = collegato, giallo = pronto, rosso = non raggiungibile; avvisa quando qualcuno si collega; tasto destro per il menu |
+| **Pannello sul PC** | Finestra in stile vetro: chi è collegato (con scollega), QR per collegare il telefono, password, impostazioni, diagnosi |
+| **Aggiornamenti** | Pulsante nel menu del telefono e nel pannello; freccia in su quando c'è una versione nuova |
 | **PWA installabile** | Aggiungi alla schermata Home, schermo intero, interfaccia in italiano e inglese |
 
 ## Perché Tailscale
@@ -54,6 +58,22 @@ pipx install lumen-remote            # per l'audio del PC: pipx install "lumen-r
 ```
 
 Oppure scarica `lumen.exe` dalla pagina delle Release (Python non serve).
+
+## Pannello sul PC e icona nella barra
+
+L'installer avvia un'icona vicino all'orologio (`lumen tray`). Un clic apre o nasconde il **pannello**; il tasto destro mostra un menu con i dispositivi collegati, "Scollega tutti", copia indirizzo, mostra password, diagnosi e riavvio del servizio. Se l'hai chiusa, la ritrovi nel menu Start ("Lumen Remote"). Il pannello si apre anche da solo con `lumen panel`.
+
+Nel pannello, in *Collega il telefono*, una sfera di pixel fluttua sul foglio: toccala e, vista dall'alto, diventa il QR da inquadrare con la fotocamera. Nelle *Impostazioni* ci sono porta, numero di collegamenti, cartella dei file, spegni/riavvia, e gli aggiornamenti.
+
+Il pannello usa Google Chrome (in una finestra senza barre). Il servizio deve essere aggiornato all'ultima versione (`Aggiorna-servizio.bat` o di nuovo `Installa-Lumen.bat`) per mostrare chi è collegato e per la tastiera automatica.
+
+## Aggiornamenti
+
+Nel menu del telefono e nel pannello c'è il pulsante **Aggiornamenti**: controlla l'ultima release su GitHub e, se Lumen è installato come servizio con `Installa-Lumen.bat`, scarica il pacchetto, verifica lo SHA-256 e si installa da solo (il servizio si riavvia, il telefono si ricollega). Il repository oggi è privato: finché non diventa pubblico il controllo non funziona. Per vedere subito l'interfaccia nuova sul telefono, anche dall'icona sulla Home, usa **Ricarica l'app** nello stesso menu.
+
+## iPhone in orizzontale
+
+La barra di Safari non può essere nascosta da una pagina web. Per lo schermo intero tocca *Condividi → Aggiungi alla schermata Home* e apri Lumen dall'icona.
 
 ## Uso
 
@@ -108,7 +128,7 @@ Leggi [SECURITY.md](SECURITY.md). In breve: password con hash scrypt, blocco per
 
 ## Roadmap
 
-- Icona nella barra di sistema con richieste di connessione e chat dal PC
+- Chat dal PC verso il telefono
 - Video H.264 / WebRTC e aggiornamenti per aree modificate
 - Wake-on-LAN e registrazione delle sessioni
 - Host macOS e Linux

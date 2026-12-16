@@ -4,6 +4,11 @@
 
 First public version.
 
+- PC panel (`lumen panel`, opened from the tray icon): Prism-style glass window with its own title bar (Chrome frame clipped away), connected devices with disconnect, settings, diagnostics, updates; tray right-click menu drawn as glass
+- Connect page: pixel sphere that becomes the QR code when seen from above (only dark modules are cubes, light ones are holes, corners printed on the sheet)
+- Phone: keyboard opens on first tap (iOS), "Reload the app" button, hint to use the Home Screen icon for full screen in landscape
+- Panel: up-arrow badge and Updates card (check, download and install) via the local control channel
+
 - New app icon ("Light" design) for the PWA, the login screen and the PC
 - Keyboard opens by itself when a text field is focused on the PC (Windows UI Automation, `textfocus` message); iOS-safe via `inputmode`; can be switched off in the menu
 - Tray icon on the PC (`lumen tray`, started at logon by the installer): green = someone connected, yellow = ready, red = not reachable; notifies when someone connects. Server publishes its state in a read-only status file

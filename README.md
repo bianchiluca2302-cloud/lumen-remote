@@ -27,6 +27,10 @@ Lumen Remote runs on the PC you want to control and serves a mobile-first web ap
 | **Quality control** | Presets plus fps, JPEG quality, max resolution |
 | **Power actions** | Lock, sleep, restart, shut down, sign out (with confirmation) |
 | **Chat** | Message to the PC (shows as a pop-up) |
+| **Auto keyboard** | Opens by itself on tap when a text field is focused on the PC (switch in the menu) |
+| **Tray icon** | Green = connected, yellow = ready, red = unreachable; notifies on connect; right-click menu |
+| **PC panel** | Glass-style window: who is connected (with disconnect), QR to connect the phone, password, settings, diagnostics |
+| **Updates** | Button in the phone menu and in the panel; up-arrow badge when a new version exists |
 | **Installable PWA** | Add to Home Screen, full-screen, Italian and English UI |
 
 ## Why Tailscale
@@ -54,6 +58,22 @@ pipx install lumen-remote            # add [audio] for PC audio: pipx install "l
 ```
 
 Or download `lumen.exe` from the Releases page (no Python needed).
+
+## PC panel and tray icon
+
+The installer starts an icon next to the clock (`lumen tray`). One click opens or hides the **panel**; right-click shows a menu with connected devices, "Disconnect all", copy address, show password, diagnostics and service restart. If you closed it, find it in the Start menu ("Lumen Remote"). `lumen panel` opens the panel on its own.
+
+In *Connect the phone* a sphere made of pixels floats over a white sheet: tap it and, seen from above, it becomes the QR code to scan. *Settings* has the port, number of connections, files folder, power actions, and updates.
+
+The panel runs in Google Chrome (a window without browser bars). The service must be on the latest code (`Aggiorna-servizio.bat`, or run `Installa-Lumen.bat` again) to show who is connected and for the auto keyboard.
+
+## Updates
+
+The phone menu and the panel have an **Updates** button: it checks the latest GitHub release and, when Lumen is installed as a service with `Installa-Lumen.bat`, downloads the package, verifies its SHA-256 and installs it (the service restarts, the phone reconnects). The repository is currently private, so the check does not work until it is made public. To get the new interface on the phone right away, including from the Home Screen icon, use **Reload the app** in the same menu.
+
+## iPhone in landscape
+
+A web page cannot hide Safari's toolbar. For full screen tap *Share → Add to Home Screen* and open Lumen from the icon.
 
 ## Use
 
@@ -110,7 +130,7 @@ Read [SECURITY.md](SECURITY.md). In short: password hashed with scrypt, per-IP l
 
 ## Roadmap
 
-- System tray icon with connection prompts and host-side chat
+- Host-to-phone chat
 - H.264 / WebRTC video, dirty-rectangle updates
 - Wake-on-LAN helper, session recording
 - macOS and Linux hosts
