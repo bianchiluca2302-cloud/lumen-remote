@@ -13,3 +13,14 @@ venv/
 *.lumen-part
 release/
 graphify-out/
+
+# note interne di lavoro e screenshot del desktop (non pubblici)
+HANDOFF.md
+HANDOFF_ARCHIVIO.md
+docs/e2e/
+docs/vero.png
+docs/apertura.png
+docs/ingrandita.png
+docs/pannello-titlebar.png
+docs/icone/barra-*.png
+docs/icone/tray-prova.png
