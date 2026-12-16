@@ -88,8 +88,9 @@ body {
 .btn[disabled] { opacity: .4; pointer-events: none; }
 .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
 /* barra del titolo nella pagina (la finestra non ha la barra nativa) */
-.titlebar { display: flex; align-items: center; justify-content: space-between; height: 34px; margin: -4px 0 6px; flex: none; }
-.titlebar .drag { flex: 1; align-self: stretch; }
+.titlebar { position: absolute; top: 2px; right: 0; height: 34px; display: flex; align-items: center; z-index: 5; }
+.main { position: relative; }
+.page > .head:first-child { padding-right: 140px; }
 .wc { display: flex; gap: 2px; }
 .wc button { width: 40px; height: 28px; border: 0; border-radius: 9px; background: transparent; color: var(--dim); cursor: pointer; display: grid; place-items: center; transition: background .15s, color .15s; }
 .wc button:hover { background: rgba(255,255,255,.09); color: var(--text); }
@@ -197,7 +198,6 @@ input:focus { border-color: rgba(129,140,248,.7); box-shadow: 0 0 0 3px rgba(99,
 
   <section class="main">
     <div class="titlebar">
-      <div class="drag" id="drag"></div>
       <div class="wc">
         <button id="w-min" title="Nascondi"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
         <button id="w-max" title="Ingrandisci"><svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1.5"/></svg></button>
@@ -387,9 +387,12 @@ $('#b-save').onclick = async () => {
 };
 // barra del titolo: trascinamento (lo fa il PC seguendo il mouse), riduci = nascondi, ingrandisci, chiudi
 const dragStart = e => { if (e.button === 0) { e.preventDefault(); act({ action: 'win', op: 'drag' }); } };
-$('#drag').addEventListener('mousedown', dragStart);
+// si trascina dallo spazio vuoto della prima riga (stessa riga della toolbar, come Prism) e dal logo
+const NODRAG = 'button,input,label,a,canvas,.chip,.chips,.nav,.tr,.card,.table,.sw,.iconbtn,.upd';
+const inTopRow = (e) => e.clientY - $('.main').getBoundingClientRect().top < 52;
+$('.main').addEventListener('mousedown', (e) => { if (inTopRow(e) && !e.target.closest(NODRAG)) dragStart(e); });
+$('.main').addEventListener('dblclick', (e) => { if (inTopRow(e) && !e.target.closest(NODRAG)) act({ action: 'win', op: 'max' }); });
 $('.brand').addEventListener('mousedown', dragStart);
-$('#drag').addEventListener('dblclick', () => act({ action: 'win', op: 'max' }));
 $('#w-min').onclick = () => act({ action: 'win', op: 'min' });
 $('#w-max').onclick = () => act({ action: 'win', op: 'max' });
 $('#w-x').onclick = () => act({ action: 'win', op: 'close' });
