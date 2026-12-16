@@ -533,6 +533,16 @@ async function checkUpdate(force = false) {
 }
 
 function bindUpdate() {
+  $('#app-reload').addEventListener('click', async () => {
+    haptic(8);
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+      const ks = await caches.keys();
+      await Promise.all(ks.map((k) => caches.delete(k)));
+    } catch { /* senza service worker si ricarica e basta */ }
+    location.reload();
+  });
   $('#upd-check').addEventListener('click', async () => {
     haptic(8);
     const b = $('#upd-check'); b.disabled = true; b.classList.add('busy');
