@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Update check: if Windows' certificate store cannot verify GitHub ("CERTIFICATE_VERIFY_FAILED"), the check retries with the bundled certifi certificates instead of failing
+
 ## 0.1.2
 
 - PC panel: if Chrome puts its own title bar back (after a resize, on a slow PC, when reopening from the tray icon) the panel now notices and clips it again within a fraction of a second, instead of waiting for a maximize

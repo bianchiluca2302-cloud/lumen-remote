@@ -17,6 +17,7 @@ import json
 import logging
 import os
 import re
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -57,6 +58,16 @@ class Release:
     sha_url: str | None = None
 
 
+def _certifi_context() -> ssl.SSLContext | None:
+    for mod in ("certifi", "pip._vendor.certifi"):
+        try:
+            m = __import__(mod, fromlist=["where"])
+            return ssl.create_default_context(cafile=m.where())
+        except Exception:  # noqa: S112
+            continue
+    return None
+
+
 @dataclass
 class Updater:
     repo: str = DEFAULT_REPO
@@ -76,7 +87,15 @@ class Updater:
             raise ValueError(f"indirizzo non ammesso: {url}")
         req = urllib.request.Request(url, headers={"User-Agent": f"lumen-remote/{__version__}",
                                                    "Accept": "application/vnd.github+json, */*"})
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:  # noqa: S310 (solo https verso GitHub)
+        try:
+            r = urllib.request.urlopen(req, timeout=TIMEOUT)  # noqa: S310 (solo https verso GitHub)
+        except Exception as exc:
+            # L'archivio certificati di Windows a volte non ha l'emittente: si riprova con quelli di certifi.
+            ctx = _certifi_context() if "CERTIFICATE_VERIFY_FAILED" in str(exc) else None
+            if ctx is None:
+                raise
+            r = urllib.request.urlopen(req, timeout=TIMEOUT, context=ctx)  # noqa: S310
+        with r:
             final = urlparse(r.geturl()).hostname or ""
             if final not in _ALLOWED_HOSTS:
                 raise ValueError(f"reindirizzamento non ammesso: {final}")
