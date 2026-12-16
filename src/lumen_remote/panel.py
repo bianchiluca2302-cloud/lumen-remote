@@ -276,6 +276,21 @@ _clip_state: dict[int, tuple] = {}
 _restore: dict[int, tuple] = {}     # finestre 'ingrandite' da noi: posizione e misura da ripristinare
 
 
+def _region_ok(hwnd: int, key: tuple) -> bool:
+    """Controlla la regione che la finestra ha DAVVERO adesso: Chrome puo' rimettere la sua (ad esempio dopo un
+    ridimensionamento o a macchina lenta) lasciando la barra nativa, mentre la nostra memoria dice "fatto"."""
+    gdi = ctypes.windll.gdi32
+    rg = gdi.CreateRectRgn(0, 0, 0, 0)
+    try:
+        if _user32.GetWindowRgn(hwnd, rg) == 0:   # ERROR: nessuna regione
+            return False
+        b = _Rect()
+        gdi.GetRgnBox(rg, ctypes.byref(b))
+        return all(abs(a - e) <= 2 for a, e in zip((b.l, b.t, b.r, b.b), key, strict=True))
+    finally:
+        gdi.DeleteObject(rg)
+
+
 def _clip_titlebar(hwnd: int) -> None:
     """Chrome disegna la sua barra del titolo dentro la finestra: la ritaglia con una regione, cosi' resta solo
     la pagina (che ha la barra in stile Prism). Si rifa' ad ogni cambio di dimensione."""
@@ -298,7 +313,7 @@ def _clip_titlebar(hwnd: int) -> None:
     cl, ct, cr, cb_ = box["r"]
     # la regione e' esattamente l'area della pagina: fuori restano barra di Chrome e bordi invisibili
     key = (cl - w.l, ct - w.t, cr - w.l, cb_ - w.t)
-    if _clip_state.get(hwnd) == key:
+    if _clip_state.get(hwnd) == key and _region_ok(hwnd, key):
         return
     _clip_state[hwnd] = key
     # niente bordo/angoli di Windows 11 attorno al rettangolo intero (si vedrebbero sopra la parte tagliata)
@@ -452,7 +467,7 @@ def _reveal(pid: int) -> None:
                 _clip_titlebar(h)
         except Exception:
             pass
-        time.sleep(0.003)
+        time.sleep(0.01)
 
 
 def toggle(app: PanelApp) -> None:
@@ -478,7 +493,7 @@ def _watch() -> None:
                     _user32.ShowWindow(h, 0)
         except Exception:
             pass
-        time.sleep(0.4)
+        time.sleep(0.15)
 
 
 class PanelHost:

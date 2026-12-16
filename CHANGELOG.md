@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- PC panel: if Chrome puts its own title bar back (after a resize, on a slow PC, when reopening from the tray icon) the panel now notices and clips it again within a fraction of a second, instead of waiting for a maximize
+
 ## 0.1.1
 
 - PC panel: maximize now makes the page fill the work area (no empty strip on top) and restores to the previous place; the Chrome title bar is clipped while the window is still hidden, so it no longer flashes when the panel opens
