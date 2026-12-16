@@ -1,0 +1,51 @@
+name: Release
+
+# Si attiva quando si crea un tag, ad esempio:  git tag v0.1.0 && git push --tags
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[build,audio]"
+      - run: python -m build
+      - run: pyinstaller packaging/lumen.spec --noconfirm
+      - name: Pacchetto zip con gli exe
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/lumen.exe, dist/lumenw.exe -DestinationPath dist/lumen-remote-windows.zip
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/lumen-remote-windows.zip
+            dist/*.whl
+            dist/*.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/*.whl
+
+  # Pubblicazione su PyPI con "trusted publishing": va configurata prima su pypi.org.
+  pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    if: vars.PUBLISH_PYPI == 'true'
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
