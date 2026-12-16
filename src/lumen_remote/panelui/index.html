@@ -401,8 +401,7 @@ $('#b-restart').onclick = async () => { const r = await act({ action: 'restart' 
 const art = (() => {
   const cv = $('#art'), ctx = cv.getContext('2d');
   let m = null, n = 0, key = '', flat = 0, flatT = 0, last = 0, running = false, W = 0, H = 0, dpr = 1;
-  let cells = [], R = 1, ang = .7;
-  const WHITE = [247, 245, 255];
+  let cells = [], flats = [], R = 1, ang = .7;
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -421,15 +420,19 @@ const art = (() => {
     return best < 1.35 ? mix(RAY1, RAY2, clamp((r - .6) / .4)) : mix(SPH2, SPH1, .35);
   }
   function build() {
-    const h2 = n / 2; R = Math.hypot(h2, h2) - .2;               // gli angoli del QR stanno ancora sulla sfera
-    const E = Math.ceil(R - h2) + 1;
-    cells = [];
-    for (let y = -E; y < n + E; y++) for (let x = -E; x < n + E; x++) {
-      const X = x + .5 - h2, Y = y + .5 - h2, d = Math.hypot(X, Y);
-      if (d > R) continue;
-      const dark = x >= 0 && y >= 0 && x < n && y < n && !!m[y][x];
-      const h = Math.max(1, Math.round(Math.sqrt(R * R - d * d)));  // gradini interi: pixel grandi
-      cells.push({ x0: X - .5, y0: Y - .5, h, col: dark ? modColor(x, y) : WHITE, side: dark ? modColor(x, y) : [206, 196, 255], k: .78 + .3 * (h / R) });
+    // sfera grande quanto il lato del QR. Solo i moduli scuri diventano pixel: dentro il cerchio due cubetti sul
+    // guscio (sopra e sotto), fuori dal cerchio (gli angoli) un quadratino stampato sul foglio. I moduli chiari
+    // sono buchi: dall'alto si vede il foglio bianco, che fa da sfondo del QR.
+    const h2 = n / 2; R = h2;
+    cells = []; flats = [];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      if (!m[y][x]) continue;
+      const X = x + .5 - h2, Y = y + .5 - h2, d = Math.hypot(X, Y), col = modColor(x, y);
+      if (d < R - .35) {
+        const z = Math.sqrt(R * R - d * d);
+        cells.push({ x0: X - .5, y0: Y - .5, z: z, col, k: .82 + .22 * (z / R) });
+        if (z > .9) cells.push({ x0: X - .5, y0: Y - .5, z: -z, col, k: .62 });
+      } else flats.push({ x0: X - .5, y0: Y - .5, col });
     }
   }
   function set(mat) { const k = JSON.stringify(mat); if (k === key) return; key = k; m = mat; n = mat.length; build(); wake(); }
@@ -448,7 +451,7 @@ const art = (() => {
     const T = now / 1000;
     const phi = (30 + 60 * flat) * Math.PI / 180;                            // 90° = vista dall'alto
     const cs = Math.cos(ang), sn = Math.sin(ang), sp = Math.sin(phi), cp = Math.cos(phi);
-    const S = R + 1.6, mn = Math.min(W, H);
+    const S = R + 4, mn = Math.min(W, H);
     const uFlat = mn * .92 / (2 * S), u = uFlat * (1 - .36 * (1 - flat));
     const ox = W / 2, oy = H / 2 + (1 - flat) * mn * .2;
     const P = (x, y, z) => { const rx = x * cs - y * sn, ry = x * sn + y * cs; return [ox + rx * u, oy + (ry * sp - z * cp) * u, ry]; };
@@ -468,7 +471,7 @@ const art = (() => {
 
     // la sfera sospesa: ombra e luce viola sul foglio, piu' sfocate quanto piu' e' in alto
     const lift = 1 - smooth(0, .7, flat), hover = (1.4 + .9 * Math.sin(T * 1.7)) * lift;
-    const zc = R + .3 + hover, Sh = P(0, 0, 0), rad = R * u;
+    const zc = R + 1.2 + hover, Sh = P(0, 0, 0), rad = R * u;
     if (lift > .01) {
       ctx.save(); ctx.globalAlpha = lift;
       let gr = ctx.createRadialGradient(Sh[0], Sh[1], 0, Sh[0], Sh[1], rad * 1.5); gr.addColorStop(0, 'rgba(170,130,255,.32)'); gr.addColorStop(1, 'rgba(170,130,255,0)');
@@ -481,20 +484,38 @@ const art = (() => {
       ctx.restore();
     }
 
-    // le colonne di pixel, dalla piu' lontana alla piu' vicina
+    const grid = .12 * (1 - flat), ov = .03 * flat, line = grid ? `rgba(10,8,30,${grid})` : null;
+    // gli angoli del QR stampati sul foglio
+    for (const c of flats) {
+      const x0 = c.x0 - ov, y0 = c.y0 - ov, x1 = c.x0 + 1 + ov, y1 = c.y0 + 1 + ov;
+      poly([P(x0, y0, .03), P(x1, y0, .03), P(x1, y1, .03), P(x0, y1, .03)], rgba(c.col, 1), line);
+    }
+    // cubetti del guscio e nucleo, dal piu' lontano al piu' vicino (profondita' lungo la direzione di vista)
     const faces = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([nx, ny]) => ({ nx, ny, ry: nx * sn + ny * cs, rx: nx * cs - ny * sn }));
     const vis = faces.filter((f) => f.ry > .001 && cp > .01);
-    const order = cells.map((c) => ({ c, d: (c.x0 + .5) * sn + (c.y0 + .5) * cs })).sort((p, q) => p.d - q.d);
-    const grid = .1 * (1 - flat), ov = .03 * flat;                        // righe tra i pixel nella sfera, niente fessure nel QR
-    for (const { c } of order) {
-      const x0 = c.x0 - ov, y0 = c.y0 - ov, x1 = c.x0 + 1 + ov, y1 = c.y0 + 1 + ov, zt = zc + c.h, zb = zc - c.h;
+    const depth = (x, y, z) => (x * sn + y * cs) * cp + z * sp;
+    const items = cells.map((c) => ({ c, d: depth(c.x0 + .5, c.y0 + .5, zc + c.z) }));
+    const coreA = lift;
+    if (coreA > .01) items.push({ core: true, d: depth(0, 0, zc) });
+    items.sort((p, q) => p.d - q.d);
+    const hs = .5;                                                         // mezzo lato del cubetto
+    for (const it of items) {
+      if (it.core) {
+        const C = P(0, 0, zc), r0 = R * u * .42 * (1 + .06 * Math.sin(T * 3.1));
+        ctx.save(); ctx.globalAlpha = coreA; ctx.globalCompositeOperation = 'lighter';
+        const ng = ctx.createRadialGradient(C[0], C[1], 0, C[0], C[1], r0);
+        ng.addColorStop(0, 'rgba(255,236,170,1)'); ng.addColorStop(.25, 'rgba(255,140,50,.85)'); ng.addColorStop(.6, 'rgba(244,63,94,.35)'); ng.addColorStop(1, 'rgba(139,92,246,0)');
+        ctx.fillStyle = ng; ctx.beginPath(); ctx.arc(C[0], C[1], r0, 0, 7); ctx.fill(); ctx.restore();
+        continue;
+      }
+      const c = it.c, x0 = c.x0 - ov, y0 = c.y0 - ov, x1 = c.x0 + 1 + ov, y1 = c.y0 + 1 + ov, zt = zc + c.z + hs, zb = zc + c.z - hs;
       for (const f of vis) {
         const e = f.nx ? (f.nx > 0 ? [[x1, y0], [x1, y1]] : [[x0, y1], [x0, y0]]) : (f.ny > 0 ? [[x1, y1], [x0, y1]] : [[x0, y0], [x1, y0]]);
-        const k = .42 + .25 * f.ry - .14 * f.rx;
-        poly([P(e[0][0], e[0][1], zt), P(e[1][0], e[1][1], zt), P(e[1][0], e[1][1], zb), P(e[0][0], e[0][1], zb)], rgba(c.side, 1, k * 1.25), grid ? `rgba(10,8,30,${grid})` : null);
+        const k = (.5 + .25 * f.ry - .14 * f.rx) * (c.z < 0 ? .8 : 1);
+        poly([P(e[0][0], e[0][1], zt), P(e[1][0], e[1][1], zt), P(e[1][0], e[1][1], zb), P(e[0][0], e[0][1], zb)], rgba(c.col, 1, k), line);
       }
       const k = c.k + (1 - c.k) * flat;
-      poly([P(x0, y0, zt), P(x1, y0, zt), P(x1, y1, zt), P(x0, y1, zt)], rgba(c.col, 1, k), grid ? `rgba(10,8,30,${grid})` : null);
+      poly([P(x0, y0, zt), P(x1, y0, zt), P(x1, y1, zt), P(x0, y1, zt)], rgba(c.col, 1, k), line);
     }
     $('#hint').innerHTML = flatT ? 'Inquadra il QR · tocca ancora per <b>far girare la sfera</b>' : 'Tocca la sfera per <b>guardarla dall\'alto: è il QR</b>';
     wake();
