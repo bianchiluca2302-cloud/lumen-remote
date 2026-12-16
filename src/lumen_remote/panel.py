@@ -287,19 +287,32 @@ def _clip_titlebar(hwnd: int) -> None:
         if cls.value == "Chrome_RenderWidgetHostHWND":
             r = _Rect()
             _user32.GetWindowRect(c, ctypes.byref(r))
-            box["top"] = r.t
+            box["r"] = (r.l, r.t, r.r, r.b)
         return True
     _user32.EnumChildWindows(hwnd, proto(cb), 0)
     w = _Rect()
     _user32.GetWindowRect(hwnd, ctypes.byref(w))
-    if "top" not in box:
+    if "r" not in box:
         return
-    cut = max(0, box["top"] - w.t)
-    key = (w.r - w.l, w.b - w.t, cut)
+    cl, ct, cr, cb_ = box["r"]
+    # la regione e' esattamente l'area della pagina: fuori restano barra di Chrome e bordi invisibili
+    key = (cl - w.l, ct - w.t, cr - w.l, cb_ - w.t)
     if _clip_state.get(hwnd) == key:
         return
     _clip_state[hwnd] = key
-    rgn = ctypes.windll.gdi32.CreateRectRgn(0, cut, key[0], key[1])
+    # niente bordo/angoli di Windows 11 attorno al rettangolo intero (si vedrebbero sopra la parte tagliata)
+    try:
+        dwm = ctypes.windll.dwmapi
+        for attr, val in ((2, 1),            # DWMWA_NCRENDERING_POLICY = DISABLED
+                          (33, 1),           # DWMWA_WINDOW_CORNER_PREFERENCE = DONOTROUND
+                          (34, 0xFFFFFFFE)):  # DWMWA_BORDER_COLOR = NONE
+            v = ctypes.c_uint(val)
+            dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(v), ctypes.sizeof(v))
+    except Exception:
+        pass
+    maxed = bool(_user32.IsZoomed(hwnd))
+    r = 0 if maxed else 18                   # angoli stondati come le schede del pannello
+    rgn = ctypes.windll.gdi32.CreateRoundRectRgn(key[0], key[1], key[2] + 1, key[3] + 1, r, r)
     _user32.SetWindowRgn(hwnd, rgn, True)
 
 
@@ -373,7 +386,8 @@ def _launch(url: str) -> bool:
     profile.mkdir(parents=True, exist_ok=True)
     subprocess.Popen([exe, f"--app={url}", f"--user-data-dir={profile}", "--no-first-run",
                       "--no-default-browser-check", "--window-size=1180,800", "--disable-extensions",
-                      "--disable-features=Translate,TranslateUI"], creationflags=0x08000000)
+                      "--disable-features=Translate,TranslateUI",
+                      "--disable-direct-composition"], creationflags=0x08000000)
     return True
 
 
