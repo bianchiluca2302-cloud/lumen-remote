@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- Service: when the PC starts before Tailscale is ready, the service now waits (up to 3 minutes) for the Tailscale address instead of listening only on this PC until the next restart, which made the phone unable to connect
+
 ## 0.1.4
 
 - PC panel: after the tray program restarts, a leftover panel window (its buttons dead) is replaced by a fresh one instead of being shown again

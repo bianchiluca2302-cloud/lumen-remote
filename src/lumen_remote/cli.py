@@ -216,11 +216,17 @@ def cmd_autostart(args, cfg: Config) -> int:
 # ------------------------------------------------------------------------------- run
 
 
-def resolve_hosts(cfg: Config, tailscale_https: bool) -> list[str]:
+def resolve_hosts(cfg: Config, tailscale_https: bool, wait: float = 0) -> list[str]:
     from .netutil import tailscale_ip
 
     if cfg.bind == "auto":
         ip = tailscale_ip()
+        # All'avvio del PC Tailscale puo' arrivare dopo il servizio: aspetta invece di ripiegare
+        # sul loopback (e restarci fino al riavvio successivo).
+        deadline = time.monotonic() + wait
+        while not ip and time.monotonic() < deadline:
+            time.sleep(3)
+            ip = tailscale_ip()
         if ip:
             hosts = [ip]
         else:
@@ -261,7 +267,7 @@ def cmd_run(args, cfg: Config) -> int:
 
     want_https = args.tailscale_https or cfg.tailscale_https
     https_url = None
-    hosts = resolve_hosts(cfg, want_https)
+    hosts = resolve_hosts(cfg, want_https, wait=180 if args.quiet else 0)
     if want_https:
         ok, msg = enable_tailscale_https(cfg.port)
         name = tailscale_dns_name() if ok else None
@@ -290,7 +296,7 @@ def cmd_run(args, cfg: Config) -> int:
                 out(f"Impossibile ascoltare su {','.join(hosts)}:{cfg.port}: {exc}")
                 return 1
             time.sleep(5)
-            hosts = resolve_hosts(cfg, want_https)
+            hosts = resolve_hosts(cfg, want_https, wait=60)
     return 1
 
 
