@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7
+
+- Service: on PCs installed with `Installa-Lumen.bat` the service still failed with error 1053 ("No module named 'servicemanager'"): `pythonservice.exe` in the root of the environment cannot find the installed packages. It is now copied to `venv\Scripts` with its DLLs and registered from there
+- Installer zip: the wheel no longer contains a leftover module from a previous build
+
 ## 0.1.6
 
 - Service: on PCs installed with `Installa-Lumen.bat` the service never started ("servizio Lumen: stopped") because `pythonservice.exe` in the Lumen environment could not find the Python DLLs (error C0000135); `lumen service install` now copies them next to it

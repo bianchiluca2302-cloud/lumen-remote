@@ -173,32 +173,36 @@ def _open_firewall(port: int) -> None:
                     "remoteip=100.64.0.0/10"], capture_output=True, creationflags=NO_WINDOW)
 
 
-def prepare_service_host() -> list[str]:
-    """In un venv pywin32 mette pythonservice.exe nella radice del venv, ma li' mancano python3xx.dll,
-    vcruntime e pywintypes: il servizio (SYSTEM, PATH di sistema) muore all'avvio con C0000135 e Windows
-    risponde "il servizio non ha risposto". Copia quelle DLL accanto all'eseguibile. Ritorna i file copiati."""
+def prepare_service_host() -> str | None:
+    """In un venv prepara pythonservice.exe dentro Scripts e ritorna il suo percorso (None fuori dai venv,
+    dove va bene quello scelto da pywin32).
+
+    pywin32 lo mette nella radice del venv, ma site.py ricava sys.prefix dalla cartella SOPRA l'eseguibile:
+    dalla radice non trova site-packages ("No module named 'servicemanager'", errore 1053). In Scripts il
+    prefix torna il venv. Li' servono anche python3xx.dll, vcruntime e pywintypes (senza: C0000135)."""
     import glob
 
-    import win32serviceutil
-
-    host_dir = os.path.dirname(win32serviceutil.LocatePythonServiceExe())
+    if sys.prefix == sys.base_prefix:
+        return None
+    scripts = os.path.join(sys.prefix, "Scripts")
+    target = os.path.join(scripts, "pythonservice.exe")
+    candidates = [os.path.join(sys.prefix, "pythonservice.exe")]
     sources = []
     for base in {sys.base_exec_prefix, sys.base_prefix}:
         sources += glob.glob(os.path.join(base, "python3*.dll")) + glob.glob(os.path.join(base, "vcruntime140*.dll"))
     for sp in sys.path:
         sources += glob.glob(os.path.join(sp, "pywin32_system32", "*.dll"))
-    copied = []
+        candidates.append(os.path.join(sp, "win32", "pythonservice.exe"))
+    exe = next((c for c in candidates if os.path.isfile(c)), None)
+    if exe:
+        shutil.copy2(exe, target)
+    elif not os.path.isfile(target):
+        raise FileNotFoundError("pythonservice.exe non trovato: reinstalla pywin32")
     for src in sources:
-        dst = os.path.join(host_dir, os.path.basename(src))
-        if os.path.normcase(os.path.abspath(src)) == os.path.normcase(os.path.abspath(dst)) or os.path.exists(dst):
-            continue
-        try:
+        dst = os.path.join(scripts, os.path.basename(src))
+        if not os.path.exists(dst):
             shutil.copy2(src, dst)
-            copied.append(dst)
-        except OSError:
-            pass
-    return copied
-
+    return target
 
 def do_install(port: int, open_firewall: bool) -> int:
     """Eseguito da amministratore: copia la configurazione, installa e avvia il servizio."""
@@ -232,17 +236,16 @@ def do_install(port: int, open_firewall: bool) -> int:
         win32serviceutil.RemoveService(SERVICE)
         time.sleep(1)
 
-    win32serviceutil.InstallService(
-        "lumen_remote.service.LumenService", svc.SERVICE_NAME, svc.SERVICE_DISPLAY,
-        startType=win32service.SERVICE_AUTO_START, description=svc.SERVICE_DESCRIPTION)
-    # Se il servizio cade, Windows lo riavvia da solo dopo 5 secondi.
-    sc("failure", SERVICE, "reset=", "86400", "actions=", "restart/5000/restart/5000/restart/5000")
+    exe_name = None
     try:
-        copied = prepare_service_host()
-        if copied:
-            say(f"Componenti di Python copiati accanto al servizio: {len(copied)} file.")
+        exe_name = prepare_service_host()
     except Exception as exc:
         say(f"Attenzione: preparazione del servizio non completa ({exc}).")
+    win32serviceutil.InstallService(
+        "lumen_remote.service.LumenService", svc.SERVICE_NAME, svc.SERVICE_DISPLAY,
+        startType=win32service.SERVICE_AUTO_START, description=svc.SERVICE_DESCRIPTION, exeName=exe_name)
+    # Se il servizio cade, Windows lo riavvia da solo dopo 5 secondi.
+    sc("failure", SERVICE, "reset=", "86400", "actions=", "restart/5000/restart/5000/restart/5000")
     start_error = None
     try:
         win32serviceutil.StartService(SERVICE)

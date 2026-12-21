@@ -56,6 +56,7 @@ Funziona solo su Windows 10/11. Non serve nessun altro dispositivo oltre a PC e 
 def main() -> None:
     dist = ROOT / "dist"
     shutil.rmtree(dist, ignore_errors=True)
+    shutil.rmtree(ROOT / "build", ignore_errors=True)  # moduli rimossi dal sorgente finirebbero nella wheel
     subprocess.run([sys.executable, "-m", "build", "--wheel", "--outdir", str(dist)], cwd=ROOT, check=True)
     wheel = next(dist.glob("lumen_remote-*.whl"))
     out_dir = ROOT / "release"

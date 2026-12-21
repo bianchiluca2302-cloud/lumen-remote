@@ -19,7 +19,7 @@ if ($img) {
     if (Test-Path $exe) {
         $dir = Split-Path $exe
         Write-Host "Accanto all'eseguibile: $((Get-ChildItem $dir -Filter *.dll -Name) -join ', ')"
-        Get-Content (Join-Path $dir "pyvenv.cfg") -ErrorAction SilentlyContinue | Select-String "home|version"
+        Get-Content (Join-Path $dir "pyvenv.cfg"), (Join-Path (Split-Path $dir) "pyvenv.cfg") -ErrorAction SilentlyContinue | Select-String "home|version"
         Write-Host "`n--- Avvio di prova (15 secondi) ---" -ForegroundColor Yellow
         $out = Join-Path $env:TEMP "lumen-diag-out.txt"; $err = Join-Path $env:TEMP "lumen-diag-err.txt"
         $p = Start-Process $exe -ArgumentList "-debug", "LumenRemote" -PassThru -NoNewWindow `
