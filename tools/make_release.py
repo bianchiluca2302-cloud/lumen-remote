@@ -38,6 +38,13 @@ Su iPhone, per avere lo schermo intero senza la barra di Safari: Condividi > Agg
 Ogni installazione genera una password diversa. Per cambiarla: apri un terminale e scrivi
     lumen password
 
+SE L'ICONA O IL PANNELLO NON CI SONO, o "Mostra password" dice che non c'e' nessuna password:
+doppio clic su  Ripara-Lumen.bat  (dal tuo account, non "come amministratore"). Controlla Tailscale,
+chiede se avviare Lumen all'accensione del PC, reinstalla, sistema la password e avvia l'icona.
+
+SE `lumen doctor` DICE "servizio Lumen: stopped" (il telefono non apre la pagina):
+doppio clic su  Ripara-Servizio.bat  e conferma la finestra di amministratore.
+
 Se qualcosa non funziona:   lumen doctor
 Per rimuovere tutto:        lumen service uninstall
 
@@ -57,6 +64,10 @@ def main() -> None:
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(ROOT / "Installa-Lumen.bat", "Installa-Lumen.bat")
         z.write(ROOT / "install.ps1", "install.ps1")
+        z.write(ROOT / "Ripara-Lumen.bat", "Ripara-Lumen.bat")
+        z.write(ROOT / "ripara.ps1", "ripara.ps1")
+        z.write(ROOT / "Ripara-Servizio.bat", "Ripara-Servizio.bat")
+        z.write(ROOT / "ripara-servizio.ps1", "ripara-servizio.ps1")
         z.write(wheel, wheel.name)
         z.write(ROOT / "LICENSE", "LICENSE")
         z.writestr("LEGGIMI.txt", README.replace("\n", "\r\n"))

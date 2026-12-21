@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6
+
+- Service: on PCs installed with `Installa-Lumen.bat` the service never started ("servizio Lumen: stopped") because `pythonservice.exe` in the Lumen environment could not find the Python DLLs (error C0000135); `lumen service install` now copies them next to it
+- Service install: the firewall rule and the tray icon are set up even if the service fails to start, the error is shown and the administrator window waits for Enter instead of closing
+- Installer zip: added `Ripara-Lumen.bat` (finishes a half-done installation) and `Ripara-Servizio.bat` (fixes the stopped service on 0.1.0-0.1.5 without reinstalling)
+
 ## 0.1.5
 
 - Service: when the PC starts before Tailscale is ready, the service now waits (up to 3 minutes) for the Tailscale address instead of listening only on this PC until the next restart, which made the phone unable to connect
