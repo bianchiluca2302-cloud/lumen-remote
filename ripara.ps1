@@ -79,9 +79,13 @@ $autostart = Ask-Yes "Vuoi che Lumen parta da solo all'avvio del PC?"
 # ---------------------------------------------------------------- 3. reinstallazione
 Write-Step "Installazione (conferma la finestra di amministratore che compare)"
 Write-Host "Si apre una seconda finestra: quando scrive 'Premi Invio per chiudere', premi Invio li' e torna qui."
+Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($InstallDir, [StringComparison]::OrdinalIgnoreCase) } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "install.ps1") -Confirmed -Port $Port
 if (-not (Test-Path $Lumen)) {
-    Write-Host "L'installazione non e' andata a buon fine (permesso negato o errore). Rilancia questo script." -ForegroundColor Red
+    Write-Host "L'installazione non e' andata a buon fine. Se la seconda finestra mostrava un ERRORE, fotografalo;" -ForegroundColor Red
+    Write-Host "altrimenti riavvia il PC e rilancia questo script." -ForegroundColor Red
     Read-Host "Premi Invio per chiudere"; exit 1
 }
 

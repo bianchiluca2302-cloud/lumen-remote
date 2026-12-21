@@ -132,8 +132,16 @@ try {
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
     & icacls $InstallDir /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX" | Out-Null
     Stop-Service -Name LumenRemote -ErrorAction SilentlyContinue
-    Start-Sleep -Seconds 2
-    if (Test-Path $VenvDir) { Remove-Item -Recurse -Force $VenvDir }
+    # chiude icona, pannello e helper che girano dall'ambiente: altrimenti i loro file sono bloccati e
+    # la cancellazione si ferma a meta' lasciando Lumen senza il comando 'lumen'
+    for ($try = 0; $try -lt 3 -and (Test-Path $VenvDir); $try++) {
+        Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+            Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($InstallDir, [StringComparison]::OrdinalIgnoreCase) } |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Seconds 2
+        Remove-Item -Recurse -Force $VenvDir -ErrorAction SilentlyContinue
+    }
+    if (Test-Path $VenvDir) { throw "non riesco a sostituire $VenvDir (file in uso): riavvia il PC e rilancia." }
     & $py -m venv $VenvDir
     & $VenvPy -m pip install --quiet --upgrade pip
     if ($wheel) { & $VenvPy -m pip install --quiet $wheel.FullName }
