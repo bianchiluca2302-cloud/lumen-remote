@@ -122,6 +122,10 @@ Write-Host "con il QR da inquadrare col telefono, la password e le impostazioni.
 
 Write-Step "Controllo finale"
 & $Lumen doctor
+if ((Get-Service LumenRemote -ErrorAction SilentlyContinue).Status -ne "Running") {
+    & (Join-Path $PSScriptRoot "diagnosi.ps1")
+    Write-Host "`nIl servizio non e' partito: fotografa TUTTA questa finestra e mandala." -ForegroundColor Red
+}
 
 Write-Host ""
 Read-Host "Fatto. Premi Invio per chiudere questa finestra"

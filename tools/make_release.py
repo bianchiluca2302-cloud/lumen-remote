@@ -68,6 +68,7 @@ def main() -> None:
         z.write(ROOT / "ripara.ps1", "ripara.ps1")
         z.write(ROOT / "Ripara-Servizio.bat", "Ripara-Servizio.bat")
         z.write(ROOT / "ripara-servizio.ps1", "ripara-servizio.ps1")
+        z.write(ROOT / "diagnosi.ps1", "diagnosi.ps1")
         z.write(wheel, wheel.name)
         z.write(ROOT / "LICENSE", "LICENSE")
         z.writestr("LEGGIMI.txt", README.replace("\n", "\r\n"))

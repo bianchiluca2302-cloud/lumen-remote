@@ -23,21 +23,7 @@ if (-not $admin) {
     exit 0
 }
 
-function Show-State {
-    Write-Host "`n--- Stato servizio ---" -ForegroundColor Yellow
-    sc.exe query LumenRemote
-    Write-Host "`n--- Ultime righe di service.log ---" -ForegroundColor Yellow
-    $log = Join-Path $data "service.log"
-    if (Test-Path $log) { Get-Content $log -Tail 15 } else { Write-Host "(nessun service.log in ${data}: il servizio non e' mai arrivato a scrivere)" }
-    Write-Host "`n--- Eventi di Windows sul servizio ---" -ForegroundColor Yellow
-    try {
-        Get-WinEvent -FilterHashtable @{ LogName = "System"; ProviderName = "Service Control Manager" } -MaxEvents 40 -ErrorAction Stop |
-            Where-Object { $_.Message -like "*Lumen*" } | Select-Object -First 4 |
-            ForEach-Object { "{0}  {1}" -f $_.TimeCreated.ToString("HH:mm:ss"), ($_.Message -replace "\s+", " ") }
-    } catch { Write-Host "(nessun evento)" }
-    Write-Host "`n--- Cartella di configurazione ---" -ForegroundColor Yellow
-    if (Test-Path $data) { Get-ChildItem $data -Name } else { Write-Host "(manca $data)" }
-}
+function Show-State { & (Join-Path $PSScriptRoot "diagnosi.ps1") }
 
 try {
     if (-not (Test-Path $lumen)) { throw "Lumen non e' installato in ${venv} - usa prima Ripara-Lumen.bat" }
