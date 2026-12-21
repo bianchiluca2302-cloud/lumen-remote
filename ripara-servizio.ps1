@@ -28,7 +28,7 @@ function Show-State {
     sc.exe query LumenRemote
     Write-Host "`n--- Ultime righe di service.log ---" -ForegroundColor Yellow
     $log = Join-Path $data "service.log"
-    if (Test-Path $log) { Get-Content $log -Tail 15 } else { Write-Host "(nessun service.log in $data: il servizio non e' mai arrivato a scrivere)" }
+    if (Test-Path $log) { Get-Content $log -Tail 15 } else { Write-Host "(nessun service.log in ${data}: il servizio non e' mai arrivato a scrivere)" }
     Write-Host "`n--- Eventi di Windows sul servizio ---" -ForegroundColor Yellow
     try {
         Get-WinEvent -FilterHashtable @{ LogName = "System"; ProviderName = "Service Control Manager" } -MaxEvents 40 -ErrorAction Stop |
@@ -40,7 +40,7 @@ function Show-State {
 }
 
 try {
-    if (-not (Test-Path $lumen)) { throw "Lumen non e' installato in $venv : usa prima Ripara-Lumen.bat" }
+    if (-not (Test-Path $lumen)) { throw "Lumen non e' installato in ${venv} - usa prima Ripara-Lumen.bat" }
 
     Write-Host "1/4 Aggiorno Lumen" -ForegroundColor Cyan
     $wheel = Get-ChildItem $PSScriptRoot -Filter "lumen_remote-*.whl" | Sort-Object Name -Descending | Select-Object -First 1
@@ -55,7 +55,7 @@ try {
     Write-Host "`n2/4 Copio le DLL di Python accanto al servizio" -ForegroundColor Cyan
     $home_ = (((Get-Content (Join-Path $venv "pyvenv.cfg")) -match '^\s*home\s*=') -replace '^\s*home\s*=\s*', '' | Select-Object -First 1)
     $home_ = "$home_".Trim()
-    Write-Host "  Python di base: $home_"
+    Write-Host "  Python di base: ${home_}"
     $files = @()
     $files += Get-ChildItem $home_ -Filter "python3*.dll" -ErrorAction SilentlyContinue
     $files += Get-ChildItem $home_ -Filter "vcruntime140*.dll" -ErrorAction SilentlyContinue
