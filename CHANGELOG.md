@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8
+
+- Phone: the automatic keyboard opens only when the focus on the PC moves into a text field; tapping the screen no longer opens it (not even for a moment), and the `focuscheck` message has been removed
+
 ## 0.1.7
 
 - Service: on PCs installed with `Installa-Lumen.bat` the service still failed with error 1053 ("No module named 'servicemanager'"): `pythonservice.exe` in the root of the environment cannot find the installed packages. It is now copied to `venv\Scripts` with its DLLs and registered from there
