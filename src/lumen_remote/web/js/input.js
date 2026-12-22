@@ -357,15 +357,9 @@ export class Keyboard {
     if (document.activeElement === this.input) this.input.blur();
   }
 
-  /* Apertura immediata al tocco (dentro il gesto, quindi iOS la mostra subito). Se il PC non conferma un
-     campo di testo entro poco, si richiude da sola. */
-  tapOpen() {
-    if (!this.serverAware) { this.arm(); return; }   // servizio vecchio: nessuna conferma possibile, niente tastiera a ogni tocco
-    if (this.isOpen) { clearTimeout(this.pending); return; }
-    this.open(true);
-    clearTimeout(this.pending);
-    this.pending = setTimeout(() => { if (this.isOpen && this.auto) this.close(); }, 1500);
-  }
+  /* Tocco sullo schermo: prepara solo il campo nascosto (armed). La tastiera si apre quando il PC segnala
+     un campo di testo NUOVO (textFocus true), non per il semplice tocco. */
+  tapOpen() { this.arm(); }
 
   /* Il PC ha un campo di testo attivo (on) oppure no. */
   textFocus(on) {

@@ -59,7 +59,6 @@ class Session:
         # un thread dedicato: UI Automation (COM) e il desktop di input sono legati al thread
         self._focus_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="lumen-focus")
         self._probe = TextFocusProbe(follow_desktop=in_service())
-        self._focus_recheck = False
         self._capturer: Capturer | None = None
         self._tasks: list[asyncio.Task] = []
         self._audio_task: asyncio.Task | None = None
@@ -231,9 +230,7 @@ class Session:
                 state = await self._loop.run_in_executor(self._focus_executor, self._probe.check)
             except Exception:
                 state = None
-            if self._focus_recheck:  # il telefono ha toccato lo schermo: rimanda lo stato anche se invariato
-                self._focus_recheck = False
-                last = None
+            # solo i cambi di stato: un tocco sul telefono non riapre la tastiera se il focus e' gia' nel campo
             if state is not None and state != last:
                 last = state
                 await self.send_json({"t": "textfocus", "on": state})
@@ -319,8 +316,6 @@ class Session:
                     await self.send_json({"t": "error", "code": "sas_unsupported",
                                           "message": "Ctrl+Alt+Canc richiede Lumen Remote come servizio di sistema "
                                                      "(esegui `lumen setup` sul PC)"})
-            elif t == "focuscheck":
-                self._focus_recheck = True
             elif t == "releaseall":
                 self.inj.release_all()
             elif t == "clip":

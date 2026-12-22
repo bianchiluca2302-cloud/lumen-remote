@@ -694,13 +694,9 @@ function init() {
   $('#btn-monitor').addEventListener('click', nextMonitor);
 
   /* tastiera automatica: il campo nascosto prende il focus al tocco (gesto valido per iOS) */
-  let tapDown = null;
-  $('#stage').addEventListener('pointerdown', (e) => { tapDown = { x: e.clientX, y: e.clientY, t: Date.now() }; });
   $('#stage').addEventListener('pointerup', (e) => {
     if (!S.autoKb || !kb) return;
-    const isTap = tapDown && Math.hypot(e.clientX - tapDown.x, e.clientY - tapDown.y) < 10 && Date.now() - tapDown.t < 400;
-    if (e.pointerType !== 'mouse') { if (isTap) kb.tapOpen(); else kb.arm(); }
-    setTimeout(() => link && link.send({ t: 'focuscheck' }), 120); // dopo il click inviato al PC
+    if (e.pointerType !== 'mouse') kb.tapOpen();
   });
   $('#stage').addEventListener('click', () => { if (S.autoKb && kb) kb.arm(); });
 

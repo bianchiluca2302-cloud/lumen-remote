@@ -77,7 +77,7 @@ Lo streaming parte subito con la configurazione di default.
 | `{"t":"clip","text":"..."}` | gli appunti del PC sono cambiati (o risposta a `clipget`) |
 | `{"t":"monitors","list":[...],"active":1}` | cambiata la lista dei monitor o il monitor attivo |
 | `{"t":"cfg","cfg":{...}}` | configurazione effettiva dopo un `cfg` del client |
-| `{"t":"textfocus","on":true}` | sul PC il focus e' entrato (true) o uscito (false) da un campo di testo; il client apre/chiude la tastiera. Rimandato a ogni `focuscheck` |
+| `{"t":"textfocus","on":true}` | sul PC il focus e' entrato (true) o uscito (false) da un campo di testo; il client apre/chiude la tastiera. Inviato solo quando lo stato cambia |
 | `{"t":"desktop","name":"Winlogon","secure":true}` | (solo servizio) il desktop di input e' cambiato: `secure` true = login, blocco o UAC |
 | `{"t":"pong","ts":123}` | risposta a `ping`, stesso `ts` |
 | `{"t":"chat","text":"...","from":"host"}` | messaggio di chat dal PC |
@@ -102,7 +102,6 @@ Lo streaming parte subito con la configurazione di default.
 | `{"t":"clipget"}` | chiede gli appunti del PC |
 | `{"t":"chat","text":"..."}` | messaggio di chat verso il PC |
 | `{"t":"ping","ts":123}` | misura della latenza |
-| `{"t":"focuscheck"}` | chiede di rimandare subito lo stato `textfocus` (dopo ogni tocco) |
 | `{"t":"ack","seq":N}` | frame N disegnato |
 
 `code` supportati: lettere `KeyA..KeyZ`, cifre `Digit0..9`, `Numpad0..9`, `F1..F24`, `Enter`, `Escape`,
