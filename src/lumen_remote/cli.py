@@ -258,6 +258,7 @@ def print_banner(cfg: Config, hosts: list[str], https_url: str | None) -> None:
 
 
 def cmd_run(args, cfg: Config) -> int:
+    from .memory import keep_in_ram
     from .netutil import enable_tailscale_https, tailscale_dns_name
     from .server import serve
 
@@ -280,6 +281,8 @@ def cmd_run(args, cfg: Config) -> int:
     if not args.quiet:
         print_banner(cfg, hosts, https_url)
     log.info("Lumen Remote %s in ascolto su %s:%d", __version__, ",".join(hosts), cfg.port)
+
+    keep_in_ram()
 
     # All'avvio del PC la rete Tailscale puo' non essere ancora pronta: qualche tentativo.
     attempts = 12 if args.quiet else 1

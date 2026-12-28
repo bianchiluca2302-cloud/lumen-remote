@@ -63,7 +63,10 @@ function show(which) {
   $('#boot').classList.add('gone');
   if (which === 'login') {
     $login.classList.remove('enter'); void $login.offsetWidth; $login.classList.add('enter');
-    setTimeout(() => { try { $('#pw').focus({ preventScroll: true }); } catch { /* ignora */ } }, 450);
+    // Solo col mouse: sul telefono un campo gia' attivo non ripropone le password salvate quando lo si tocca.
+    if (matchMedia('(pointer: fine)').matches) {
+      setTimeout(() => { try { $('#pw').focus({ preventScroll: true }); } catch { /* ignora */ } }, 450);
+    }
   }
 }
 

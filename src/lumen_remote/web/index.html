@@ -34,8 +34,11 @@
       <h1>Lumen Remote</h1>
       <p data-i18n="login.sub"></p>
     </div>
-    <!-- campo utente "vero" (non display:none): serve al portachiavi di iPhone/Android per salvare la password -->
-    <input id="pw-user" class="vh" type="text" name="username" value="Lumen Remote" autocomplete="username" tabindex="-1" aria-hidden="true">
+    <!-- campo utente visibile: il portachiavi di iPhone/Android lo usa per salvare e ricompilare la password -->
+    <label class="field" for="pw-user">
+      <svg data-i="monitor"></svg>
+      <input id="pw-user" type="text" name="username" value="Lumen Remote" autocomplete="username" readonly>
+    </label>
     <label class="field" for="pw">
       <svg data-i="lock"></svg>
       <input id="pw" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" data-i18n-ph="login.password" required>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.9
+
+- Phone: the sign-in form now has a visible user field and no longer focuses the password by itself, so saved passwords can be suggested when you tap it
+- Server: its memory now stays in RAM. When the PC was short of memory Windows moved the idle server to the page file, and with a page file on a busy hard disk the phone could show a blank page for many seconds
+
 ## 0.1.8
 
 - Phone: the automatic keyboard opens only when the focus on the PC moves into a text field; tapping the screen no longer opens it (not even for a moment), and the `focuscheck` message has been removed
